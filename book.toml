@@ -1,0 +1,42 @@
+# Example book: python -m sudoku_book build book.toml
+# Ratings are Sukaku Explainer (SE) ratings from the Sudoku Exchange bank:
+#   easy.txt < 1.5 <= medium.txt < 2.5 <= hard.txt < 5.0 <= diabolical.txt
+# Run `python -m sudoku_book stats` to see how many puzzles each rating has.
+
+title = "Sudoku"
+subtitle = "Volume 1"
+output = "sudoku_vol1"      # file names in out/
+seed = 1                    # change for a different selection
+exclude_used = true         # skip puzzles listed in used.txt
+intro_page = true           # rules + contents on page 2
+show_rating = true          # "SE 2.1" next to each puzzle
+show_technique = false      # hardest technique next to each puzzle (a spoiler hint)
+
+# Each section starts on a new page; 2 puzzles per page, so even counts fill pages.
+# Optional per section: max_technique / min_technique, using the grader's ladder:
+#   hidden_single_box, hidden_single, naked_single, pointing, claiming,
+#   naked_pair, x_wing, hidden_pair, naked_triple, swordfish, hidden_triple,
+#   xy_wing, xyz_wing, naked_quad, jellyfish, hidden_quad, beyond
+# Aliases: singles, locked_candidates, pairs, triples, wings, quads, any
+
+[[section]]
+name = "Easy"
+rating = [1.2, 1.2]
+max_technique = "hidden_single_box"
+count = 10
+
+[[section]]
+name = "Medium"
+rating = [1.5, 2.4]
+count = 14
+
+[[section]]
+name = "Hard"
+rating = [2.6, 4.4]
+max_technique = "wings"     # solvable with techniques up to XYZ-Wing
+count = 14
+
+[[section]]
+name = "Diabolical"
+rating = [5.0, 6.6]     # 7+ needs chains and forcing nets
+count = 10

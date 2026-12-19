@@ -1,0 +1,77 @@
+# Sudoku Book Exporter
+
+Makes print-ready sudoku booklets from the
+[Sudoku Exchange puzzle bank](https://github.com/grantm/sudoku-exchange-puzzle-bank)
+(about 895,000 puzzles, public domain).
+
+- Choose puzzles by human-style difficulty: the bank's Sukaku Explainer (SE) rating,
+  plus a built-in technique grader (singles → pointing/claiming → subsets → X-Wing/Swordfish → XY/XYZ-Wing).
+- A4 sheets folded in half into an A5 booklet, 2 puzzles per page, sections grouped by level.
+- Title page, rules and contents page, numbered puzzles with labels, solutions at the back, and page numbers.
+- Pages are arranged in saddle-stitch order: print, fold, staple.
+- `used.txt` records printed puzzles, so later volumes never repeat them.
+
+## Setup
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+python -m sudoku_book download     # ~90 MB into data/ (git-ignored)
+```
+
+## Usage
+
+```powershell
+python -m sudoku_book stats                     # rating distribution of each bank file
+python -m sudoku_book stats hard --sample 500   # also the hardest technique for a sample
+python -m sudoku_book grade 8000700010700...    # grade one puzzle (81 digits, 0 = empty)
+python -m sudoku_book build book.toml           # writes out/<output>_booklet.pdf and _reading.pdf
+python -m sudoku_book build book.toml --mark-used   # also add the puzzles to used.txt
+```
+
+The same config and seed always give the same book. After you print a book, run it once with
+`--mark-used` so the next volume picks new puzzles. Change `seed` for a different selection.
+
+## Config (`book.toml`)
+
+| key | meaning |
+|---|---|
+| `title`, `subtitle` | text on the title page |
+| `output` | output file name prefix |
+| `seed` | selection seed |
+| `exclude_used` | skip puzzles listed in `used.txt` |
+| `intro_page` | rules and contents on page 2 |
+| `show_rating`, `show_technique` | what is printed next to each puzzle |
+| `[[section]]` `name`, `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
+| `max_technique` / `min_technique` | optional filter by the grader's hardest technique |
+
+SE ratings in the bank: easy = 1.2, medium = 1.5–2.3, hard = 2.5–4.8, diabolical = 5.0–9.3.
+Above about 6.6, puzzles need chains and forcing techniques.
+
+## Printing
+
+1. Print `out/<output>_booklet.pdf` on A4, **double-sided, flip on short edge**, at 100 % scale (not "fit to page").
+2. Keep the sheets in order, fold the stack in half and staple on the fold. The small marks at the
+   top and bottom edges show where the fold goes.
+3. `_reading.pdf` holds the same pages as single A5 pages in reading order, for checking on screen.
+
+Up to about 12 sheets (48 pages) fold and staple neatly; `build` warns above that.
+
+## Development
+
+```powershell
+pytest
+```
+
+Code lives in `sudoku_book/`:
+
+| file | contents |
+|---|---|
+| `bank.py` | bank access |
+| `solver.py` | backtracking solver |
+| `grader.py` | technique grader |
+| `layout.py` | page drawing |
+| `imposition.py` | booklet page order |
+| `book.py` | config and selection |
+| `cli.py` | command line |

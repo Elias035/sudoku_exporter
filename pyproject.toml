@@ -1,0 +1,10 @@
+[project]
+name = "sudoku-book"
+version = "0.1.0"
+description = "Printable A5 sudoku booklets from the Sudoku Exchange puzzle bank"
+requires-python = ">=3.11"
+dependencies = ["reportlab>=4.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
