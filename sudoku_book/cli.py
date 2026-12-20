@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from . import bank
-from .book import MAX_SHEETS, build_pages, load_config, select_section
+from .book import MAX_SHEETS, build_pages, load_config, select_section, spare_pages
 from .grader import LABEL, TECHNIQUES, grade
 from .layout import render_booklet, render_reading
 from .solver import unique_solution
@@ -84,6 +84,9 @@ def cmd_build(args) -> int:
     print(f"  booklet (print this): {booklet}")
     print(f"  reading order preview: {reading}")
     print("  print double-sided, 'flip on short edge', fold the stack in half and staple on the fold")
+    spare = spare_pages(pages)
+    if spare:
+        print(f"  note: {spare} blank page(s) before the back cover")
     if sheets > MAX_SHEETS:
         print(f"  warning: {sheets} sheets may be too thick to fold and staple neatly; "
               f"consider splitting into volumes of <= {MAX_SHEETS} sheets")

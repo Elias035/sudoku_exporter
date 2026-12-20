@@ -13,7 +13,6 @@ from .layout import (
     BlankPage,
     BookPuzzle,
     IntroPage,
-    NotesPage,
     Options,
     Page,
     PuzzlePage,
@@ -134,8 +133,8 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]]) -> tupl
         puzzles_by_section.append((sec, items))
     all_puzzles = [p for _, items in puzzles_by_section for p in items]
 
-    # page 1 = title, page 2 = intro (or blank), puzzles start on page 3
-    first_page = 3
+    # page 1 = title; page 2 = contents if intro_page, else the first puzzles
+    first_page = 3 if cfg.intro_page else 2
     body: list[Page] = []
     contents: list[tuple[str, str, int]] = []
     for sec, items in puzzles_by_section:
@@ -154,10 +153,21 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]]) -> tupl
             body.append(SolutionsPage(all_puzzles[k:k + per], "Solutions"))
 
     title = TitlePage(cfg.title, cfg.subtitle, [(s.name, s.count) for s, _ in chosen])
-    second = IntroPage(contents, cfg.options.show_rating) if cfg.intro_page else BlankPage()
-    pages: list[Page] = [title, second] + body
-    target = padded_count(len(pages))
-    if len(pages) < target:
-        # fill with notes pages, but keep the outside back cover blank
-        pages += [NotesPage() for _ in range(target - len(pages) - 1)] + [BlankPage()]
+    pages: list[Page] = [title]
+    if cfg.intro_page:
+        pages.append(IntroPage(contents, cfg.options.show_rating))
+    pages += body
+    # the outside back cover is always blank; any spare pages go just before it
+    target = padded_count(len(pages) + 1)
+    pages += [BlankPage() for _ in range(target - len(pages))]
     return pages, all_puzzles
+
+
+def spare_pages(pages: list[Page]) -> int:
+    """Blank pages before the back cover, left over from rounding to whole sheets."""
+    n = 0
+    for page in reversed(pages[:-1]):
+        if not isinstance(page, BlankPage):
+            break
+        n += 1
+    return n

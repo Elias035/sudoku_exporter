@@ -279,18 +279,6 @@ class SolutionsPage(Page):
             draw_grid(c, x, y - size, size, p.givens, p.solution)
 
 
-class NotesPage(Page):
-    def draw(self, c, number):
-        x0, y0, x1, y1 = _content_box(number)
-        top = _header(c, number, "Notes")
-        c.setStrokeColorRGB(*LIGHT)
-        c.setLineWidth(0.4)
-        y = top - 9 * mm
-        while y > y0 + 2 * mm:
-            c.line(x0, y, x1, y)
-            y -= 8 * mm
-
-
 # ---- rendering ------------------------------------------------------------------
 
 def _draw_page(c: Canvas, page: Page, number: int, x_offset: float) -> None:

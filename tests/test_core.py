@@ -1,7 +1,11 @@
 import pytest
 
+from sudoku_book.bank import Record
+from sudoku_book.book import Config, Picked, Section, build_pages, spare_pages
 from sudoku_book.grader import grade, technique_level
 from sudoku_book.imposition import booklet_sides, padded_count
+from sudoku_book.layout import (BlankPage, IntroPage, Options, PuzzlePage,
+                                SolutionsPage, TitlePage)
 from sudoku_book.solver import solve, to_string, unique_solution
 
 # Classic example puzzle (needs only singles) and its solution.
@@ -102,3 +106,35 @@ def test_technique_aliases():
     assert technique_level("singles") == technique_level("naked_single")
     with pytest.raises(ValueError):
         technique_level("magic")
+
+
+# ---- page order --------------------------------------------------------------
+
+def _pages(count, intro_page=True, solutions=False):
+    sec = Section("Easy", 1.2, 1.2, count)
+    cfg = Config("Sudoku", "", "t", 1, False, intro_page, solutions, Options(), [sec])
+    picks = [Picked(Record(f"h{i}", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
+             for i in range(count)]
+    pages, _ = build_pages(cfg, [(sec, picks)])
+    return pages
+
+
+@pytest.mark.parametrize("intro_page", [True, False])
+@pytest.mark.parametrize("count", [1, 2, 4, 5, 10, 12])
+@pytest.mark.parametrize("solutions", [True, False])
+def test_page_order(count, intro_page, solutions):
+    pages = _pages(count, intro_page, solutions)
+    assert len(pages) % 4 == 0
+    assert isinstance(pages[0], TitlePage)
+    assert isinstance(pages[1], IntroPage if intro_page else PuzzlePage)
+    assert isinstance(pages[-1], BlankPage)
+    content = pages[1:len(pages) - 1 - spare_pages(pages)]
+    assert all(isinstance(p, (IntroPage, PuzzlePage, SolutionsPage)) for p in content)
+    assert any(isinstance(p, SolutionsPage) for p in pages) == solutions
+
+
+def test_puzzles_fill_to_inside_back_cover():
+    # title + 6 puzzle pages + back cover = 8: no spare pages
+    pages = _pages(12, intro_page=False)
+    assert len(pages) == 8 and spare_pages(pages) == 0
+    assert isinstance(pages[-2], PuzzlePage)
