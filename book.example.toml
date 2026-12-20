@@ -1,4 +1,4 @@
-# Example book: python -m sudoku_book build book.toml
+# Example book. Copy it to book.toml (git-ignored), edit, then: python -m sudoku_book build book.toml
 # Ratings are Sukaku Explainer (SE) ratings from the Sudoku Exchange bank:
 #   easy.txt < 1.5 <= medium.txt < 2.5 <= hard.txt < 5.0 <= diabolical.txt
 # Run `python -m sudoku_book stats` to see how many puzzles each rating has.

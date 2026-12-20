@@ -4,6 +4,10 @@ data/
 # Generated books
 out/
 
+# Personal config and printed-puzzle register (see book.example.toml, --used)
+book.toml
+used.txt
+
 # Python
 __pycache__/
 *.py[cod]

@@ -9,7 +9,7 @@ Makes print-ready sudoku booklets from the
 - A4 sheets folded in half into an A5 booklet, 2 puzzles per page, sections grouped by level.
 - Title page, rules and contents page, numbered puzzles with labels, optional solutions at the back, and page numbers.
 - Pages are arranged in saddle-stitch order: print, fold, staple.
-- `used.txt` records printed puzzles, so later volumes never repeat them.
+- `used.txt` records printed puzzles, so later volumes never repeat them. It is git-ignored: each user keeps their own.
 
 ## Setup
 
@@ -18,6 +18,7 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 python -m sudoku_book download     # ~90 MB into data/ (git-ignored)
+copy book.example.toml book.toml   # your own config (git-ignored)
 ```
 
 ## Usage
@@ -32,8 +33,12 @@ python -m sudoku_book build book.toml --mark-used   # also add the puzzles to us
 
 The same config and seed always give the same book. After you print a book, run it once with
 `--mark-used` so the next volume picks new puzzles. Change `seed` for a different selection.
+To keep the register outside the repo, pass `--used <path>` to every `build`.
 
 ## Config (`book.toml`)
+
+Start from `book.example.toml`, which lists every option and the technique names. Your `book.toml` is
+git-ignored, so keep a copy of the config for each volume you print if you want to rebuild it later.
 
 | key | meaning |
 |---|---|
