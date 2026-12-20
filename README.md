@@ -29,11 +29,20 @@ python -m sudoku_book stats hard --sample 500   # also the hardest technique for
 python -m sudoku_book grade 8000700010700...    # grade one puzzle (81 digits, 0 = empty)
 python -m sudoku_book build book.toml           # writes out/<output>_booklet.pdf and _reading.pdf
 python -m sudoku_book build book.toml --mark-used   # also add the puzzles to used.txt
+python -m sudoku_book build book.toml --used D:\sudoku\used.txt --mark-used   # list kept outside the repo
 ```
 
-The same config and seed always give the same book. After you print a book, run it once with
-`--mark-used` so the next volume picks new puzzles. Change `seed` for a different selection.
-To keep the register outside the repo, pass `--used <path>` to every `build`.
+The same config and seed always give the same book, as long as `used.txt` hasn't changed. After you
+print a book, run it once with `--mark-used` so the next volume picks new puzzles. Change `seed` for a
+different selection.
+
+Rebuilding a volume after marking it picks different puzzles, because it now skips its own. To get it
+back exactly, rebuild with the register as it was before that volume was marked: for the first volume,
+set `exclude_used = false`; for a later one, use a copy of `used.txt` cut off at that volume's `#` header.
+
+To keep the register outside the repo, pass `--used <path>` to every `build`, not only the
+`--mark-used` one. The default is `used.txt` in the current folder. The file is created if missing,
+but its folder must exist.
 
 ## Config (`book.toml`)
 
