@@ -9,6 +9,7 @@ output = "sudoku_vol1"      # file names in out/
 seed = 1                    # change for a different selection
 exclude_used = true         # skip puzzles listed in used.txt
 intro_page = true           # rules + contents on page 2
+solutions = false           # solution grids at the back
 show_rating = true          # "SE 2.1" next to each puzzle
 show_technique = false      # hardest technique next to each puzzle (a spoiler hint)
 

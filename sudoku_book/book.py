@@ -43,6 +43,7 @@ class Config:
     seed: int | str
     exclude_used: bool
     intro_page: bool
+    solutions: bool
     options: Options
     sections: list[Section]
 
@@ -71,6 +72,7 @@ def load_config(path: Path) -> Config:
         seed=raw.get("seed", 1),
         exclude_used=raw.get("exclude_used", True),
         intro_page=raw.get("intro_page", True),
+        solutions=raw.get("solutions", False),
         options=Options(
             show_rating=raw.get("show_rating", True),
             show_technique=raw.get("show_technique", False),
@@ -144,11 +146,12 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]]) -> tupl
         contents.append((sec.name, detail, start))
         for k in range(0, len(items), 2):
             body.append(PuzzlePage(sec.name, items[k:k + 2], cfg.options))
-    sol_start = first_page + len(body)
-    contents.append(("Solutions", "", sol_start))
-    per = SolutionsPage.PER_PAGE
-    for k in range(0, len(all_puzzles), per):
-        body.append(SolutionsPage(all_puzzles[k:k + per], "Solutions"))
+    if cfg.solutions:
+        sol_start = first_page + len(body)
+        contents.append(("Solutions", "", sol_start))
+        per = SolutionsPage.PER_PAGE
+        for k in range(0, len(all_puzzles), per):
+            body.append(SolutionsPage(all_puzzles[k:k + per], "Solutions"))
 
     title = TitlePage(cfg.title, cfg.subtitle, [(s.name, s.count) for s, _ in chosen])
     second = IntroPage(contents, cfg.options.show_rating) if cfg.intro_page else BlankPage()

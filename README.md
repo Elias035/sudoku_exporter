@@ -7,7 +7,7 @@ Makes print-ready sudoku booklets from the
 - Choose puzzles by human-style difficulty: the bank's Sukaku Explainer (SE) rating,
   plus a built-in technique grader (singles → pointing/claiming → subsets → X-Wing/Swordfish → XY/XYZ-Wing).
 - A4 sheets folded in half into an A5 booklet, 2 puzzles per page, sections grouped by level.
-- Title page, rules and contents page, numbered puzzles with labels, solutions at the back, and page numbers.
+- Title page, rules and contents page, numbered puzzles with labels, optional solutions at the back, and page numbers.
 - Pages are arranged in saddle-stitch order: print, fold, staple.
 - `used.txt` records printed puzzles, so later volumes never repeat them.
 
@@ -42,6 +42,7 @@ The same config and seed always give the same book. After you print a book, run 
 | `seed` | selection seed |
 | `exclude_used` | skip puzzles listed in `used.txt` |
 | `intro_page` | rules and contents on page 2 |
+| `solutions` | solution grids at the back (default `false`) |
 | `show_rating`, `show_technique` | what is printed next to each puzzle |
 | `[[section]]` `name`, `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
 | `max_technique` / `min_technique` | optional filter by the grader's hardest technique |
