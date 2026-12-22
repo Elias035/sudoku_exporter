@@ -59,6 +59,7 @@ git-ignored, so keep a copy of the config for each volume you print if you want 
 | `intro_page` | rules and contents on page 2; if `false`, puzzles start on page 2 |
 | `solutions` | solution grids at the back (default `false`) |
 | `show_rating`, `show_technique` | what is printed next to each puzzle |
+| `stagger` | stagger each page's pair, top grid to the right and bottom grid to the left, 1.5 squares apart |
 | `[[section]]` `name`, `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
 | `max_technique` / `min_technique` | optional filter by the grader's hardest technique |
 

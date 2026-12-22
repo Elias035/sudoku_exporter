@@ -30,6 +30,8 @@ INK = (0, 0, 0)
 GREY = (0.45, 0.45, 0.45)
 LIGHT = (0.75, 0.75, 0.75)
 
+STAGGER_WIDTH = 1.5  # small squares between the pair's horizontal positions with stagger
+
 
 @dataclass
 class BookPuzzle:
@@ -46,6 +48,7 @@ class BookPuzzle:
 class Options:
     show_rating: bool = True
     show_technique: bool = False
+    stagger: bool = False  # top puzzle shifted right, bottom one left
 
 
 # ---- helpers ----------------------------------------------------------------
@@ -232,9 +235,12 @@ class PuzzlePage(Page):
         label_h, gap = 6 * mm, 7 * mm
         avail_h = top - y0 - 2 * label_h - gap - 3 * mm
         size = min(avail_h / 2, x1 - x0)
-        x = (x0 + x1) / 2 - size / 2
+        cx = (x0 + x1) / 2 - size / 2
+        # stagger: grids end up STAGGER_WIDTH small squares apart
+        shift = STAGGER_WIDTH * size / 9 / 2 if self.options.stagger else 0
         y = top - 3 * mm
-        for p in self.puzzles:
+        for k, p in enumerate(self.puzzles):
+            x = cx + (shift if k == 0 else -shift)
             y -= label_h
             left, right = self.label(p)
             c.setFillColorRGB(*INK)

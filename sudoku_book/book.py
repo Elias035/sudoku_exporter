@@ -75,6 +75,7 @@ def load_config(path: Path) -> Config:
         options=Options(
             show_rating=raw.get("show_rating", True),
             show_technique=raw.get("show_technique", False),
+            stagger=raw.get("stagger", False),
         ),
         sections=sections,
     )

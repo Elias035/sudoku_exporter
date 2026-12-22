@@ -12,6 +12,7 @@ intro_page = true           # rules + contents on page 2 (else puzzles start the
 solutions = false           # solution grids at the back
 show_rating = true          # "SE 2.1" next to each puzzle
 show_technique = false      # hardest technique next to each puzzle (a spoiler hint)
+stagger = false             # stagger each page's pair: top grid right, bottom grid left
 
 # Each section starts on a new page; 2 puzzles per page, so even counts fill pages.
 # Optional per section: max_technique / min_technique, using the grader's ladder:
