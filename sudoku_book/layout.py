@@ -31,7 +31,7 @@ GREY = (0.45, 0.45, 0.45)
 LIGHT = (0.75, 0.75, 0.75)
 WARN = (0.8, 0, 0)
 
-STAGGER_WIDTH = 1.5  # small squares between the pair's horizontal positions with stagger
+STAGGER_WIDTH = 1  # small squares between the pair's horizontal positions with stagger
 
 
 @dataclass
