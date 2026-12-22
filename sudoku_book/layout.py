@@ -155,7 +155,7 @@ class TitlePage(Page):
             c.drawCentredString(cx, PAGE_H * 0.70 - 26, self.subtitle)
         # decorative mini grid
         size = 46 * mm
-        demo = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
+        demo = "000010000000020000006435700000040000000050000000060000000070000000080000000090000"  # latin cross
         draw_grid(c, cx - size / 2, PAGE_H * 0.30, size, demo)
         total = sum(n for _, n in self.sections)
         c.setFont(FONT, 10)
