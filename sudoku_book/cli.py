@@ -72,7 +72,7 @@ def cmd_build(args) -> int:
         print(f"selecting {sec.count} x {sec.name} (SE {sec.low}-{sec.high}) ...", flush=True)
         chosen.append((sec, select_section(cfg, sec, args.data, skip)))
 
-    pages, puzzles = build_pages(cfg, chosen)
+    pages, puzzles = build_pages(cfg, chosen, marked=args.mark_used)
     args.out.mkdir(parents=True, exist_ok=True)
     booklet = args.out / f"{cfg.output}_booklet.pdf"
     reading = args.out / f"{cfg.output}_reading.pdf"

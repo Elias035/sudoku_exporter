@@ -110,13 +110,18 @@ def test_technique_aliases():
 
 # ---- page order --------------------------------------------------------------
 
-def _pages(count, intro_page=True, solutions=False):
+def _pages(count, intro_page=True, solutions=False, marked=False):
     sec = Section("Easy", 1.2, 1.2, count)
     cfg = Config("Sudoku", "", "t", 1, False, intro_page, solutions, Options(), [sec])
     picks = [Picked(Record(f"h{i}", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
              for i in range(count)]
-    pages, _ = build_pages(cfg, [(sec, picks)])
+    pages, _ = build_pages(cfg, [(sec, picks)], marked=marked)
     return pages
+
+
+@pytest.mark.parametrize("marked", [True, False])
+def test_title_warns_when_not_marked_used(marked):
+    assert _pages(2, marked=marked)[0].unmarked == (not marked)
 
 
 @pytest.mark.parametrize("intro_page", [True, False])

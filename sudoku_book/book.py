@@ -122,7 +122,8 @@ def select_section(cfg: Config, sec: Section, data_dir: Path, skip: set[str],
     return picked
 
 
-def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]]) -> tuple[list[Page], list[BookPuzzle]]:
+def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]],
+                marked: bool = False) -> tuple[list[Page], list[BookPuzzle]]:
     puzzles_by_section: list[tuple[Section, list[BookPuzzle]]] = []
     number = 0
     for sec, picks in chosen:
@@ -153,7 +154,7 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]]) -> tupl
         for k in range(0, len(all_puzzles), per):
             body.append(SolutionsPage(all_puzzles[k:k + per], "Solutions"))
 
-    title = TitlePage(cfg.title, cfg.subtitle, [(s.name, s.count) for s, _ in chosen])
+    title = TitlePage(cfg.title, cfg.subtitle, [(s.name, s.count) for s, _ in chosen], unmarked=not marked)
     pages: list[Page] = [title]
     if cfg.intro_page:
         pages.append(IntroPage(contents, cfg.options.show_rating))

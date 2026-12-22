@@ -29,6 +29,7 @@ FONT_BOLD = "Helvetica-Bold"
 INK = (0, 0, 0)
 GREY = (0.45, 0.45, 0.45)
 LIGHT = (0.75, 0.75, 0.75)
+WARN = (0.8, 0, 0)
 
 STAGGER_WIDTH = 1.5  # small squares between the pair's horizontal positions with stagger
 
@@ -138,8 +139,9 @@ class BlankPage(Page):
 class TitlePage(Page):
     numbered = False
 
-    def __init__(self, title: str, subtitle: str, sections: list[tuple[str, int]]):
+    def __init__(self, title: str, subtitle: str, sections: list[tuple[str, int]], unmarked: bool = False):
         self.title, self.subtitle, self.sections = title, subtitle, sections
+        self.unmarked = unmarked  # built without --mark-used: say so on the page
 
     def draw(self, c, number):
         x0, y0, x1, y1 = _content_box(number)
@@ -162,6 +164,21 @@ class TitlePage(Page):
         c.drawCentredString(cx, PAGE_H * 0.30 - 18, f"{total} puzzles")
         c.setFont(FONT, 8.5)
         c.drawCentredString(cx, PAGE_H * 0.30 - 31, parts)
+        if self.unmarked:
+            self._draw_unmarked_warning(c, x0, x1, y1)
+
+    @staticmethod
+    def _draw_unmarked_warning(c, x0, x1, y1):
+        top, height = y1 - 4 * mm, 17 * mm
+        c.setStrokeColorRGB(*WARN)
+        c.setLineWidth(1.5)
+        c.rect(x0, top - height, x1 - x0, height, stroke=1, fill=0)
+        c.setFillColorRGB(*WARN)
+        cx = (x0 + x1) / 2
+        c.setFont(FONT_BOLD, 12)
+        c.drawCentredString(cx, top - 7 * mm, "DRAFT: PUZZLES NOT MARKED AS USED")
+        c.setFont(FONT, 8.5)
+        c.drawCentredString(cx, top - 12.5 * mm, "Build again with --mark-used before printing the real copy.")
 
 
 class IntroPage(Page):

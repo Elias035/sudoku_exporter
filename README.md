@@ -35,7 +35,8 @@ python -m sudoku_book build book.toml --used D:\sudoku\used.txt --mark-used   # 
 
 The same config and seed always give the same book, as long as `used.txt` hasn't changed. After you
 print a book, run it once with `--mark-used` so the next volume picks new puzzles. Change `seed` for a
-different selection.
+different selection. A book built without `--mark-used` has a red "DRAFT: puzzles not marked as used"
+box on its title page, so a draft print is easy to tell apart from the real copy.
 
 Rebuilding a volume after marking it picks different puzzles, because it now skips its own. To get it
 back exactly, rebuild with the register as it was before that volume was marked: for the first volume,
