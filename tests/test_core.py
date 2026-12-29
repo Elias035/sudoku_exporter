@@ -311,20 +311,30 @@ def _image(path, size=(300, 200), box=(50, 50, 249, 149)):
 
 def test_colouring_image_is_trimmed_on_white(tmp_path):
     _image(tmp_path / "a.png")
-    img = colouring.ColouringImage(tmp_path / "a.png", "simple").image
+    img = colouring.ColouringImage(tmp_path / "a.png").image
     assert (img.mode, img.size) == ("L", (200, 100))
     assert (img.getpixel((0, 0)), img.getpixel((100, 50))) == (0, 255)
 
 
-@pytest.mark.parametrize("detail,box,fits", [
+@pytest.mark.parametrize("folder,box,fits", [
     ("simple", (0, 0, 250, 100), True),
     ("medium", (0, 0, 250, 100), True),
     ("detailed", (0, 0, 250, 100), False),
+    ("christian", (0, 0, 250, 100), True),
+    ("christian/detailed", (0, 0, 250, 100), False),
     ("medium", (0, 0, 100, 190), False),
 ])
-def test_which_images_fit_half_a_page(detail, box, fits, tmp_path):
-    _image(tmp_path / "a.png", box=box)
-    assert colouring.ColouringImage(tmp_path / "a.png", detail).fits_half == fits
+def test_which_images_fit_half_a_page(folder, box, fits, tmp_path):
+    path = tmp_path / folder / "a.png"
+    _image(path, box=box)
+    assert colouring.ColouringImage(path).fits_half == fits
+
+
+def test_any_folder_can_be_chosen_with_its_subfolders(tmp_path):
+    _image(tmp_path / "colouring" / "christian" / "a.png")
+    _image(tmp_path / "colouring" / "christian" / "detailed" / "b.png", box=(0, 0, 90, 90))
+    found = colouring.load([{"detail": "christian", "count": 2}], random.Random(1), tmp_path, set())
+    assert {a.path.name for a in found} == {"a.png", "b.png"}
 
 
 def test_colouring_images_are_picked_by_seed_without_repeats(tmp_path):
@@ -340,13 +350,33 @@ def test_colouring_images_are_picked_by_seed_without_repeats(tmp_path):
     assert len({tuple(names(seed)) for seed in range(10)}) > 1
 
 
+def test_colouring_images_can_be_named(tmp_path):
+    folder = tmp_path / "colouring" / "simple"
+    for k in range(4):
+        _image(folder / f"{k}.png", box=(0, 0, 200 + k, 100))
+    named = {"files": ["simple/2", "simple/0.png", "simple/2.png"]}
+    skip = {colouring._image_id(folder / "0.png")}  # used before, but asked for by name
+
+    def names(*entries):
+        return [a.path.name for a in colouring.load(list(entries), random.Random(1), tmp_path, skip)]
+
+    assert names(named) == ["2.png", "0.png"]
+    assert sorted(names({"detail": "simple", "count": 2}, named)) == ["0.png", "1.png", "2.png", "3.png"]
+    with pytest.raises(ValueError, match="3 simple images wanted besides those in files, but .* has 2"):
+        names(named, {"detail": "simple", "count": 3})
+
+
 @pytest.mark.parametrize("entry,message", [
-    ({"detail": "tiny", "count": 1}, "choose from simple, medium, detailed"),
-    ({"count": 1}, "choose from simple, medium, detailed"),
+    ({"detail": "tiny", "count": 1}, "detail is 'tiny', but the folders in .* are: medium, simple"),
+    ({"count": 1}, "each entry needs either files = .* or both detail and count"),
+    ({"files": ["simple/a"], "count": 1}, "each entry needs either"),
+    ({"files": "simple/a"}, "each entry needs either"),
+    ({"files": ["simple/b"]}, "there is no image 'simple/b' in "),
     ({"detail": "simple", "count": 3}, "3 simple images wanted, but .* has 1"),
     ({"detail": "medium", "count": 1}, "1 medium images wanted, but .* has 0"),
 ])
 def test_colouring_errors(entry, message, tmp_path):
+    (tmp_path / "colouring" / "medium").mkdir(parents=True)
     _image(tmp_path / "colouring" / "simple" / "a.png")
     with pytest.raises(ValueError, match=message):
         colouring.load([entry], random.Random(1), tmp_path, set())
@@ -355,7 +385,7 @@ def test_colouring_errors(entry, message, tmp_path):
 def test_unreadable_image_is_reported(tmp_path):
     (tmp_path / "a.png").write_text("not an image")
     with pytest.raises(ValueError, match="cannot read this image"):
-        colouring.ColouringImage(tmp_path / "a.png", "simple")
+        colouring.ColouringImage(tmp_path / "a.png")
 
 
 def test_build_with_colouring_images(tmp_path, monkeypatch, capsys):

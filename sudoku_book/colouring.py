@@ -1,4 +1,4 @@
-"""Colouring images, picked from the folders colouring/simple, medium and detailed."""
+"""Colouring images, picked from the folders inside colouring/: simple, medium, christian, ..."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from reportlab.pdfgen.canvas import Canvas
 from .layout import PAGE_H, PAGE_W, Activity
 
 FOLDER = "colouring"
-DETAILS = ("simple", "medium", "detailed")
+FINE = "detailed"  # images directly in a folder of this name need a full page
 SUFFIXES = {".png", ".jpg", ".jpeg"}
 DPI = 300
 WHITE = 230  # lighter greys than this count as empty border
@@ -41,34 +41,60 @@ def _image_id(path: Path) -> str:
 
 
 class ColouringImage(Activity):
-    def __init__(self, path: Path, detail: str):
+    def __init__(self, path: Path):
         self.path, self.image = path, _read(path)
-        self.used_line = f"{_image_id(path)} {detail}/{path.name}"
+        self.used_line = f"{_image_id(path)} {path.parent.name}/{path.name}"
         w, h = self.image.size
-        self.fits_half = w > h and detail != "detailed"  # fine detail needs the full page
+        self.fits_half = w > h and path.parent.name != FINE
 
     def draw(self, c: Canvas, x: float, y: float, w: float, h: float) -> None:
         c.drawImage(ImageReader(self.image), x, y, w, h, preserveAspectRatio=True, anchor="c")
 
 
+def _named(name: str, root: Path) -> Path:
+    """The image called e.g. "medium/lion" or "medium/lion.png" in the colouring folder."""
+    for path in sorted((root / FOLDER).rglob("*")):
+        relative = path.relative_to(root / FOLDER)
+        if path.suffix.lower() in SUFFIXES and name in (relative.as_posix(), relative.with_suffix("").as_posix()):
+            return path
+    raise ValueError(f"colouring_images: there is no image {name!r} in {root / FOLDER}")
+
+
 def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) -> list[Activity]:
-    """Pick the images for all [[colouring_images]] entries, never the same one twice."""
+    """The images for all [[colouring_images]] entries, never the same one twice.
+
+    An entry either names its images (`files`), which are then used even if they are in skip,
+    or asks for a number of random ones from a folder (`detail` and `count`).
+    """
+    chosen: dict[str, Path] = {}  # named images by id
+    for entry in entries:
+        if set(entry) not in ({"files"}, {"detail", "count"}) or not isinstance(entry.get("files", []), list):
+            raise ValueError('colouring_images: each entry needs either files = ["folder/name", ...] '
+                             "or both detail and count")
+        for name in entry.get("files", []):
+            path = _named(name, root)
+            chosen[_image_id(path)] = path
+    folders = {p.name: p for p in sorted((root / FOLDER).glob("*")) if p.is_dir()}
     counts: collections.Counter[str] = collections.Counter()
     for entry in entries:
-        detail = entry.get("detail")
-        if detail not in DETAILS:
-            raise ValueError(f"colouring_images: detail is {detail!r}; choose from {', '.join(DETAILS)}")
+        if "files" in entry:
+            continue
+        detail = entry["detail"]
+        if detail not in folders:
+            raise ValueError(f"colouring_images: detail is {detail!r}, but the folders in "
+                             f"{root / FOLDER} are: {', '.join(folders) or 'none'}")
         counts[detail] += int(entry["count"])
-    images: list[Activity] = []
+    images: list[Activity] = [ColouringImage(p) for p in chosen.values()]
     for detail, count in counts.items():
-        folder = root / FOLDER / detail
-        files = sorted(p for p in folder.glob("*") if p.suffix.lower() in SUFFIXES)
+        folder = folders[detail]
+        files = sorted(p for p in folder.rglob("*") if p.suffix.lower() in SUFFIXES and _image_id(p) not in chosen)
         unused = [p for p in files if _image_id(p) not in skip]
         if len(unused) < count:
-            message = f"colouring_images: {count} {detail} images wanted, but {folder} has {len(unused)}"
+            wanted = f"{count} {detail} images wanted" + (" besides those in files" if chosen else "")
+            message = f"colouring_images: {wanted}, but {folder} has {len(unused)}"
             if len(unused) < len(files):
                 message += (f" unused ({len(files) - len(unused)} already used); add images, lower the count, "
                             "or delete image lines from the used register to allow them again")
             raise ValueError(message)
-        images += [ColouringImage(p, detail) for p in rng.sample(unused, count)]
+        images += [ColouringImage(p) for p in rng.sample(unused, count)]
     return images

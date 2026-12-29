@@ -90,8 +90,10 @@ Put black-and-white PNG or JPG line art in these folders. They are git-ignored, 
 | `colouring/simple/` | young children: bold outlines, large areas |
 | `colouring/medium/` | older children and relaxed adults: many small but colourable areas |
 | `colouring/detailed/` | adults: fine line art |
+| `colouring/christian/` | Bible scenes and church subjects, mostly simple to medium |
 
-Then ask for them in the config, with one entry per detail level:
+You can add folders of your own, for any subject: `detail` takes the name of any folder in `colouring/`.
+Then ask for images in the config, with one entry per folder:
 
 ```toml
 [[colouring_images]]
@@ -99,10 +101,21 @@ detail = "medium"
 count = 4
 ```
 
-- `build` picks the images and their places at random. The same `seed` always gives the same ones.
-- When a section has an odd `count`, an image wider than it is tall fills the empty half page. `detailed`
-  images, tall images and any left over get a page of their own.
-- `--mark-used` records the images in `used.txt`, so later volumes skip them. An image is recognised by its
+To choose the images yourself, list them instead, as folder and file name. You can use both kinds of entry
+in one book:
+
+```toml
+[[colouring_images]]
+files = ["medium/lion", "christian/angels"]
+```
+
+- `build` picks the images, unless you list them, and their places at random. The same `seed` always gives the
+  same ones.
+- When a section has an odd `count`, an image wider than it is tall fills the empty half page. Tall
+  images, any left over, and those in a folder called `detailed` (such as `colouring/christian/detailed/`)
+  get a page of their own.
+- `--mark-used` records the images in `used.txt`, so later volumes skip them, except images
+  you list in `files`: those are always used. An image is recognised by its
   contents, so renaming or moving the file makes no difference.
 - When too few unused images are left, `build` stops and says so. Add images, lower the `count`, or delete
   `image:` lines from `used.txt` to allow those images again.
