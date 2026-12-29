@@ -300,12 +300,14 @@ def decorate(pages: list[Page], seed: int | str) -> None:
     styles, routes = _Deck(STYLES, rng), _Deck(ROUTES, rng)
     low = [(0.06, 0.12), (0.35, 0.17), (0.7, 0.07), (0.94, 0.13)]
     for number, page in enumerate(pages, start=1):
+        x0, _, x1, _ = content_box(number)
         if isinstance(page, TitlePage):
-            x0, _, x1, _ = content_box(number)
             page.decoration = [_flow(rng, _silk, [(0.06, 0.40), (0.33, 0.46), (0.67, 0.36), (0.94, 0.43)]),
-                               Symbol(EMBLEM, (x0 + x1) / 2, PAGE_H * 0.797, 18 * mm, grey=MAIN_GREY)]
+                               Symbol(EMBLEM, (x0 + x1) / 2, 29 * mm, 40 * mm, grey=MAIN_GREY)]
         elif isinstance(page, (IntroPage, BlankPage)):
             page.decoration = [_flow(rng, rng.choice((_silk, _braid)), low)]
+            if number == len(pages):  # the back cover
+                page.decoration.append(Symbol(EMBLEM, (x0 + x1) / 2, PAGE_H * 0.53, 80 * mm, grey=MAIN_GREY))
         elif isinstance(page, PuzzlePage):
             names = [(main.deal(), MAIN_GREY), (other.deal(), SYMBOL_GREY)]
             rng.shuffle(names)

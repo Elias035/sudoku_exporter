@@ -15,7 +15,7 @@ from sudoku_book.imposition import booklet_sides, padded_count
 from sudoku_book.layout import (Activity, ActivityPage, BlankPage, IntroPage, Options, PuzzlePage,
                                 SolutionsPage, TitlePage)
 from sudoku_book.solver import solve, to_string, unique_solution
-from sudoku_book.symbols import BRASS, CROSSES, MAIN, OTHERS, SIZES, SYMBOLS
+from sudoku_book.symbols import BRASS, CROSSES, EMBLEM, MAIN, OTHERS, SIZES, SYMBOLS
 
 # Classic example puzzle (needs only singles) and its solution.
 EASY = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
@@ -359,6 +359,16 @@ def test_decoration_lines_stay_off_the_fold(seed):
         for item in page.decoration:
             if isinstance(item, Lines):
                 assert all(4 * mm < x < layout.PAGE_W - 4 * mm for line in item.lines for x, _ in line)
+
+
+def test_both_covers_have_the_emblem_inside_the_page():
+    pages = _decorated([20])
+    assert not any(isinstance(item, Symbol) for page in pages[1:-1] if isinstance(page, BlankPage) for item in page.decoration)
+    for page in (pages[0], pages[-1]):
+        symbol, = [item for item in page.decoration if isinstance(item, Symbol)]
+        assert symbol.name == EMBLEM
+        assert symbol.size / 2 < symbol.x < layout.PAGE_W - symbol.size / 2
+        assert symbol.size / 2 < symbol.y < layout.PAGE_H - symbol.size / 2
 
 
 def test_decoration_depends_only_on_seed():

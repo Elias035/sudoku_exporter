@@ -144,8 +144,8 @@ random, but the same `seed` always gives the same pages.
   bread and cup, crown of thorns, Jesus carrying the cross, three crosses and empty tomb.
 - **Personal symbols:** a rubber boot, with or without a herring in it.
 
-The title page has the joined symbol and a ribbon. The contents page and blank pages, the back cover included, have only
-lines; colouring and solution pages stay plain.
+The title page and the back cover have the joined symbol, large, and a ribbon. The contents page and blank pages have
+only lines; colouring and solution pages stay plain.
 
 It is all thin grey lines, to save ink. To add a symbol, draw it in `SYMBOLS` in `sudoku_book/symbols.py` and put its name
 in one of the lists below them and its size in `SIZES`. A name listed twice comes twice as often.
