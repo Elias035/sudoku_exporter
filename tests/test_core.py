@@ -330,27 +330,41 @@ def test_which_images_fit_half_a_page(folder, box, fits, tmp_path):
     assert colouring.ColouringImage(path).fits_half == fits
 
 
-def test_any_folder_can_be_chosen_with_its_detailed_images(tmp_path):
-    _image(tmp_path / "colouring" / "biblical" / "a.png")
-    _image(tmp_path / "colouring" / "biblical" / "detailed" / "b.png", box=(0, 0, 90, 90))
-    _image(tmp_path / "colouring" / "biblical" / "church" / "c.png", box=(0, 0, 80, 80))
-    _image(tmp_path / "colouring" / "biblical" / "church" / "detailed" / "d.png", box=(0, 0, 70, 70))
+def test_folder_includes_its_subfolders(tmp_path):
+    _image(tmp_path / "colouring" / "nature" / "a.png")
+    _image(tmp_path / "colouring" / "nature" / "medium" / "b.png", box=(0, 0, 90, 90))
+    _image(tmp_path / "colouring" / "nature" / "detailed" / "c.png", box=(0, 0, 80, 80))
+    _image(tmp_path / "colouring" / "church" / "d.png", box=(0, 0, 70, 70))
 
-    def names(folder, count=2):
-        found = colouring.load([{"folder": folder, "count": count}], random.Random(1), tmp_path, set())
-        return {a.path.name for a in found}
+    def names(*wanted):
+        entries = [{"folder": folder, "count": count} for folder, count in wanted]
+        return sorted(a.path.name for a in colouring.load(entries, random.Random(1), tmp_path, set()))
 
-    assert names("biblical") == {"a.png", "b.png"}  # not those of other subfolders
-    assert names("biblical/church") == {"c.png", "d.png"}
-    with pytest.raises(ValueError, match="has 2"):
-        names("biblical", 3)
-    with pytest.raises(ValueError, match="folders in .* are: biblical, biblical/church$"):
-        names("biblical/detailed")
+    assert names(("nature", 3)) == ["a.png", "b.png", "c.png"]
+    assert names(("nature/detailed", 1)) == ["c.png"]
+    # the subfolder gets its image first, whatever the order, and none comes twice
+    assert names(("nature", 2), ("nature/medium", 1)) == ["a.png", "b.png", "c.png"]
+    with pytest.raises(ValueError, match="3 nature images wanted besides those already chosen, but .* has 2"):
+        names(("nature", 3), ("nature/medium", 1))
+    with pytest.raises(ValueError, match="folders in .* are: church, nature, nature/detailed, nature/medium$"):
+        names(("medium", 1))
+
+
+def test_shrinking_an_image_keeps_what_is_printed(tmp_path):
+    path = tmp_path / "a.png"
+    Image.effect_noise((400, 300), 80).save(path)
+    size, printed = path.stat().st_size, colouring.ColouringImage(path).image
+    colouring.shrink(path)
+    assert path.stat().st_size < size * 0.6
+    assert colouring.ColouringImage(path).image.tobytes() == printed.tobytes()
+    small = path.read_bytes()
+    colouring.shrink(path)  # nothing left to gain
+    assert path.read_bytes() == small
 
 
 def test_colouring_images_are_picked_by_seed_without_repeats(tmp_path):
     for k in range(6):
-        _image(tmp_path / "colouring" / "simple" / f"{k}.png")
+        _image(tmp_path / "colouring" / "simple" / f"{k}.png", box=(0, 0, 200 + k, 100))
     entries = {"colouring_images": [{"folder": "simple", "count": 2}, {"folder": "simple", "count": 2}]}
 
     def names(seed):
@@ -373,7 +387,7 @@ def test_colouring_images_can_be_named(tmp_path):
 
     assert names(named) == ["2.png", "0.png"]
     assert sorted(names({"folder": "simple", "count": 2}, named)) == ["0.png", "1.png", "2.png", "3.png"]
-    with pytest.raises(ValueError, match="3 simple images wanted besides those in files, but .* has 2"):
+    with pytest.raises(ValueError, match="3 simple images wanted besides those already chosen, but .* has 2"):
         names(named, {"folder": "simple", "count": 3})
 
 
@@ -402,7 +416,7 @@ def test_unreadable_image_is_reported(tmp_path):
 def test_build_with_colouring_images(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "ROOT", tmp_path)
     for k in range(3):
-        _image(tmp_path / "colouring" / "simple" / f"{k}.png")
+        _image(tmp_path / "colouring" / "simple" / f"{k}.png", box=(0, 0, 200 + k, 100))
     # 11 puzzles: one image fills the odd half page, two get their own; no hint about it
     out = _build([11], tmp_path, monkeypatch, capsys,
                  extra='[[colouring_images]]\nfolder = "simple"\ncount = 3\n')

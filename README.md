@@ -87,21 +87,25 @@ Put black-and-white PNG or JPG line art in these folders. They are git-ignored, 
 
 | folder | suits |
 |---|---|
-| `colouring/simple/` | young children: bold outlines, large areas |
-| `colouring/medium/` | older children and relaxed adults: many small but colourable areas |
-| `colouring/detailed/` | adults: fine line art |
-| `colouring/biblical/` | Bible scenes not tied to any one church, medium |
-| `colouring/biblical/simple/` | the same in a simpler cartoon style, for children |
-| `colouring/biblical/church/` | churches, clergy, saints and church objects, of every level |
+| `colouring/nature/simple/` | young children: bold outlines, large areas |
+| `colouring/nature/medium/` | older children and relaxed adults: many small but colourable areas |
+| `colouring/nature/detailed/` | adults: fine line art |
+| `colouring/objects/` | older children and adults: vehicles, instruments and scenes from daily life |
+| `colouring/biblical/symbols_simple/` | young children: crosses, an anchor, a dove and the like in bold outlines |
+| `colouring/biblical/story_cartoon/` | young children: Bible stories in bold, funny outlines |
+| `colouring/biblical/story_picturebook/` | children: Bible stories in thin, friendly lines |
+| `colouring/biblical/story_sketched/` | older children and adults: realistic but open drawings of Bible stories |
+| `colouring/biblical/story_engraved/` | adults: elaborate old illustrations, mostly of Bible stories |
+| `colouring/church/` | churches, clergy, saints and church objects, of every level |
 
 You can add folders of your own, for any subject: `folder` takes the name of any folder in `colouring/`.
-A subfolder is chosen separately: `folder = "biblical"` leaves out the images in `biblical/church`. Only a subfolder
-called `detailed` counts as part of its folder.
+A folder includes its subfolders: `folder = "biblical"` picks from all the Bible images,
+`folder = "biblical/story_cartoon"` only from the cartoons.
 Then ask for images in the config, with one entry per folder:
 
 ```toml
 [[colouring_images]]
-folder = "medium"
+folder = "nature/medium"
 count = 4
 ```
 
@@ -110,13 +114,13 @@ in one book:
 
 ```toml
 [[colouring_images]]
-files = ["medium/lion", "biblical/shepherds"]
+files = ["nature/medium/lion", "biblical/story_engraved/shepherds"]
 ```
 
 - `build` picks the images, unless you list them, and their places at random. The same `seed` always gives the
   same ones.
 - When a section has an odd `count`, an image wider than it is tall fills the empty half page. Tall
-  images, any left over, and those in a folder called `detailed` (such as `colouring/biblical/church/detailed/`)
+  images, any left over, and those in a folder called `detailed` (such as `colouring/church/detailed/`)
   get a page of their own.
 - `--mark-used` records the images in `used.txt`, so later volumes skip them, except images
   you list in `files`: those are always used. An image is recognised by its

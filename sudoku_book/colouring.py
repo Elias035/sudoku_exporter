@@ -1,9 +1,10 @@
-"""Colouring images, picked from the folders inside colouring/: simple, medium, biblical, ..."""
+"""Colouring images, picked from the folders inside colouring/: nature/medium, biblical, ..."""
 
 from __future__ import annotations
 
 import collections
 import hashlib
+import io
 import random
 from pathlib import Path
 
@@ -18,6 +19,7 @@ FOLDER = "colouring"
 FINE = "detailed"  # images directly in a folder of this name need a full page
 SUFFIXES = {".png", ".jpg", ".jpeg"}
 DPI = 300
+STEP = 17  # between greys: 16 of them are plenty for line art, and take half the space of 256
 WHITE = 230  # lighter greys than this count as empty border
 
 
@@ -32,7 +34,17 @@ def _read(path: Path) -> Image.Image:
     img = Image.alpha_composite(paper, img).convert("L")
     img = img.crop(img.point(lambda v: 255 if v < WHITE else 0).getbbox())
     img.thumbnail((round(PAGE_W / inch * DPI), round(PAGE_H / inch * DPI)))
-    return img
+    return img.point(lambda v: round(v / STEP) * STEP)
+
+
+def shrink(path: Path) -> None:
+    """Save a PNG again at the size and in the greys that a book uses, if that makes it smaller."""
+    small = _read(path).point(lambda v: v // STEP).convert("P")
+    small.putpalette([grey for grey in range(0, 256, STEP) for _ in "rgb"])
+    data = io.BytesIO()
+    small.save(data, "PNG", bits=4, optimize=True)
+    if len(data.getvalue()) < path.stat().st_size:
+        path.write_bytes(data.getvalue())
 
 
 def _image_id(path: Path) -> str:
@@ -52,7 +64,7 @@ class ColouringImage(Activity):
 
 
 def _named(name: str, root: Path) -> Path:
-    """The image called e.g. "medium/lion" or "medium/lion.png" in the colouring folder."""
+    """The image called e.g. "nature/medium/lion" or "nature/medium/lion.png" in the colouring folder."""
     for path in sorted((root / FOLDER).rglob("*")):
         relative = path.relative_to(root / FOLDER)
         if path.suffix.lower() in SUFFIXES and name in (relative.as_posix(), relative.with_suffix("").as_posix()):
@@ -64,9 +76,9 @@ def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) ->
     """The images for all [[colouring_images]] entries, never the same one twice.
 
     An entry either names its images (`files`), which are then used even if they are in skip,
-    or asks for a number of random ones from a folder (`folder` and `count`).
+    or asks for a number of random ones from a folder and its subfolders (`folder` and `count`).
     """
-    chosen: dict[str, Path] = {}  # named images by id
+    chosen: dict[str, Path] = {}  # by id
     for entry in entries:
         if set(entry) not in ({"files"}, {"folder", "count"}) or not isinstance(entry.get("files", []), list):
             raise ValueError('colouring_images: each entry needs either files = ["folder/name", ...] '
@@ -74,10 +86,8 @@ def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) ->
         for name in entry.get("files", []):
             path = _named(name, root)
             chosen[_image_id(path)] = path
-    # a folder's own "detailed" subfolder belongs to it; any other subfolder is chosen separately
     top = root / FOLDER
-    folders = {p.relative_to(top).as_posix(): p for p in sorted(top.rglob("*"))
-               if p.is_dir() and (p.name != FINE or p.parent == top)}
+    folders = {p.relative_to(top).as_posix(): p for p in sorted(top.rglob("*")) if p.is_dir()}
     counts: collections.Counter[str] = collections.Counter()
     for entry in entries:
         if "files" in entry:
@@ -88,17 +98,20 @@ def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) ->
                              f"{top} are: {', '.join(folders) or 'none'}")
         counts[name] += int(entry["count"])
     images: list[Activity] = [ColouringImage(p) for p in chosen.values()]
-    for name, count in counts.items():
+    # a folder includes its subfolders, so pick from the subfolders first: they have less choice
+    for name, count in sorted(counts.items(), key=lambda item: -item[0].count("/")):
         folder = folders[name]
-        files = sorted(p for p in (*folder.glob("*"), *folder.glob(f"{FINE}/*"))
-                       if p.suffix.lower() in SUFFIXES and _image_id(p) not in chosen)
-        unused = [p for p in files if _image_id(p) not in skip]
+        files = {_image_id(p): p for p in sorted(folder.rglob("*")) if p.suffix.lower() in SUFFIXES}
+        files = {key: p for key, p in files.items() if key not in chosen}
+        unused = [key for key in files if key not in skip]
         if len(unused) < count:
-            wanted = f"{count} {name} images wanted" + (" besides those in files" if chosen else "")
+            wanted = f"{count} {name} images wanted" + (" besides those already chosen" if chosen else "")
             message = f"colouring_images: {wanted}, but {folder} has {len(unused)}"
             if len(unused) < len(files):
                 message += (f" unused ({len(files) - len(unused)} already used); add images, lower the count, "
                             "or delete image lines from the used register to allow them again")
             raise ValueError(message)
-        images += [ColouringImage(p) for p in rng.sample(unused, count)]
+        picked = {key: files[key] for key in rng.sample(unused, count)}
+        chosen |= picked
+        images += [ColouringImage(p) for p in picked.values()]
     return images

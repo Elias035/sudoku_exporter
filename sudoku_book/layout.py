@@ -10,11 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from reportlab import rl_config
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.units import mm
 from reportlab.pdfgen.canvas import Canvas
 
 from .imposition import booklet_sides
+
+rl_config.useA85 = 0  # plain binary PDFs, a fifth smaller than ones encoded as text
 
 SHEET_W, SHEET_H = landscape(A4)
 PAGE_W, PAGE_H = SHEET_W / 2, SHEET_H  # 148.5 x 210 mm

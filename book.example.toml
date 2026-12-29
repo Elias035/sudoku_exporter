@@ -45,12 +45,12 @@ rating = [5.0, 6.6]     # 7+ needs chains and forcing nets
 count = 10
 
 # Colouring images, mixed in among the puzzles. Put PNG or JPG files in a folder such as
-# colouring/medium first (see README), then remove the # signs below. folder is its name inside colouring/.
+# colouring/nature/medium first (see README), then remove the # signs below. folder is its name inside colouring/.
 # An image wider than it is tall can fill the half page left by an odd count.
 # [[colouring_images]]
-# folder = "medium"
+# folder = "nature/medium"
 # count = 4
 #
 # Or choose the images yourself:
 # [[colouring_images]]
-# files = ["medium/lion", "medium/goldfish"]
+# files = ["nature/medium/lion", "nature/medium/goldfish"]
