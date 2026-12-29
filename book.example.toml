@@ -15,6 +15,7 @@ show_technique = false      # hardest technique next to each puzzle (a spoiler h
 stagger = false             # stagger each page's pair: top grid right, bottom grid left
 
 # Each section starts on a new page; 2 puzzles per page, so even counts fill pages.
+# Optional per section: name, printed on its pages.
 # Optional per section: max_technique / min_technique, using the grader's ladder:
 #   hidden_single_box, hidden_single, naked_single, pointing, claiming,
 #   naked_pair, x_wing, hidden_pair, naked_triple, swordfish, hidden_triple,

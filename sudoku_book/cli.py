@@ -70,37 +70,38 @@ def cmd_build(args) -> int:
 
     chosen = []
     for sec in cfg.sections:
-        print(f"selecting {sec.count} x {sec.name} (SE {sec.low}-{sec.high}) ...", flush=True)
+        what = f"x {sec.name}" if sec.name.strip() else "puzzles"
+        print(f"selecting {sec.count} {what} (SE {sec.low}-{sec.high}) ...", flush=True)
         chosen.append((sec, select_section(cfg, sec, args.data, skip)))
 
     pages, puzzles = build_pages(cfg, chosen, marked=args.mark_used)
     args.out.mkdir(parents=True, exist_ok=True)
-    booklet = args.out / f"{cfg.output}_booklet.pdf"
-    reading = args.out / f"{cfg.output}_reading.pdf"
-    render_booklet(pages, booklet, cfg.title, guides=not args.no_fold_marks)
-    render_reading(pages, reading, cfg.title)
+    render_booklet(pages, args.out / f"print_{cfg.output}.pdf", cfg.title, guides=not args.no_fold_marks)
+    render_reading(pages, args.out / f"preview_{cfg.output}.pdf", cfg.title)
 
     sheets = len(pages) // 4
-    print(f"\n{len(puzzles)} puzzles, {len(pages)} A5 pages = {sheets} A4 sheets")
-    print(f"  booklet (print this): {booklet}")
-    print(f"  reading order preview: {reading}")
-    print("  print double-sided, 'flip on short edge', fold the stack in half and staple on the fold")
-    extra, still_blank = puzzles_to_fill(cfg, spare_pages(pages))
+    print(f"\n{len(puzzles)} puzzles, {len(pages)} A5 pages = {sheets} A4 sheets, printed double-sided")
+    odd = any(s.count % 2 for s in cfg.sections)  # an odd section's last page is half empty
+    extra = puzzles_to_fill(cfg, spare_pages(pages))
+    if odd or extra:
+        print("  hint: blank space left")
+    if odd:
+        print("    add 1 to each odd section")
     if extra:
-        odd_first = " (odd-count sections first)" if any(s.count % 2 for s in cfg.sections) else ""
-        print(f"  note: blank space left, add {extra} more puzzle{'s' if extra > 1 else ''} to fill them{odd_first}")
-    if still_blank:  # only with solutions, where a puzzle page may also need a solutions page
-        print(f"  note: {still_blank} page before the back cover stays blank")
+        print(f"    {'and ' if odd else ''}add {extra} puzzles")
     if sheets > MAX_SHEETS:
         print(f"  warning: {sheets} sheets may be too thick to fold and staple neatly; "
-              f"consider splitting into volumes of <= {MAX_SHEETS} sheets")
+              f"consider splitting into volumes of max {MAX_SHEETS} sheets")
 
     if args.mark_used:
         note = f"{cfg.title} {cfg.subtitle} ({args.config.name}, {datetime.date.today()})".replace("  ", " ")
         bank.append_used(used_path, [p.hash for p in puzzles], note)
-        print(f"  recorded {len(puzzles)} puzzles in {used_path}")
+        print(f"\n{len(puzzles)} puzzles marked as used in {used_path.name}")
     else:
-        print("  (run again with --mark-used once you print it, so later books skip these puzzles)")
+        print("\npuzzles not marked as used (run again with --mark-used once you print it, "
+              "so later books skip them)")
+
+    print("\nprint double-sided, flip on short edge")
     return 0
 
 

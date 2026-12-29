@@ -120,6 +120,22 @@ def draw_grid(c: Canvas, x: float, y: float, size: float, givens: str,
         c.drawCentredString(cx, cy, digit)
 
 
+WARNING_H = 17 * mm
+
+
+def _warning_box(c: Canvas, x0: float, x1: float, top: float, heading: str, detail: str) -> None:
+    """Red box, WARNING_H tall, with a heading and one line of detail."""
+    c.setStrokeColorRGB(*WARN)
+    c.setLineWidth(1.5)
+    c.rect(x0, top - WARNING_H, x1 - x0, WARNING_H, stroke=1, fill=0)
+    c.setFillColorRGB(*WARN)
+    cx = (x0 + x1) / 2
+    c.setFont(FONT_BOLD, 12)
+    c.drawCentredString(cx, top - 7 * mm, heading)
+    c.setFont(FONT, 8.5)
+    c.drawCentredString(cx, top - 12.5 * mm, detail)
+
+
 def _pair_slots(center: float, top: float, size: float, label_h: float, gap: float,
                 stagger: bool) -> list[tuple[float, float]]:
     """Lower-left corners of two grids stacked below `top`, each with a label above it."""
@@ -169,25 +185,14 @@ class TitlePage(Page):
         total = sum(n for _, n in self.sections)
         c.setFont(FONT, 10)
         c.setFillColorRGB(*GREY)
-        parts = " · ".join(f"{n} {name}" for name, n in self.sections)
+        parts = " · ".join(f"{n} {name}".strip() for name, n in self.sections)
         c.drawCentredString(cx, PAGE_H * 0.30 - 18, f"{total} puzzles")
-        c.setFont(FONT, 8.5)
-        c.drawCentredString(cx, PAGE_H * 0.30 - 31, parts)
+        if any(name for name, _ in self.sections):
+            c.setFont(FONT, 8.5)
+            c.drawCentredString(cx, PAGE_H * 0.30 - 31, parts)
         if self.unmarked:
-            self._draw_unmarked_warning(c, x0, x1, y1)
-
-    @staticmethod
-    def _draw_unmarked_warning(c, x0, x1, y1):
-        top, height = y1 - 4 * mm, 17 * mm
-        c.setStrokeColorRGB(*WARN)
-        c.setLineWidth(1.5)
-        c.rect(x0, top - height, x1 - x0, height, stroke=1, fill=0)
-        c.setFillColorRGB(*WARN)
-        cx = (x0 + x1) / 2
-        c.setFont(FONT_BOLD, 12)
-        c.drawCentredString(cx, top - 7 * mm, "DRAFT: PUZZLES NOT MARKED AS USED")
-        c.setFont(FONT, 8.5)
-        c.drawCentredString(cx, top - 12.5 * mm, "Build again with --mark-used before printing the real copy.")
+            _warning_box(c, x0, x1, y1 - 4 * mm, "DRAFT: PUZZLES NOT MARKED AS USED",
+                         "Build again with --mark-used before printing the real copy.")
 
 
 class IntroPage(Page):
@@ -248,7 +253,7 @@ class PuzzlePage(Page):
         self.section, self.puzzles, self.options = section, puzzles, options
 
     def label(self, p: BookPuzzle) -> tuple[str, str]:
-        right = [p.section]
+        right = [p.section] if p.section else []
         if self.options.show_rating:
             right.append(f"SE {p.rating:.1f}")
         if self.options.show_technique:
@@ -333,6 +338,10 @@ def render_reading(pages: list[Page], path: Path, title: str) -> None:
     c.setTitle(title)
     for n, page in enumerate(pages, start=1):
         _draw_page(c, page, n, 0)
+        if n == 1:  # at the bottom, clear of the draft warning at the top
+            x0, y0, x1, _ = _content_box(n)
+            _warning_box(c, x0, x1, y0 + WARNING_H, "PREVIEW: NOT FOR PRINTING",
+                         "This file won't come out as an A5 booklet. Print the print_ PDF instead.")
         c.showPage()
     c.save()
 

@@ -1,8 +1,9 @@
 import pytest
 
+from sudoku_book import cli
 from sudoku_book.bank import Record
-from sudoku_book.book import (Config, Picked, Section, build_pages, puzzles_to_fill,
-                              spare_pages)
+from sudoku_book.book import (Config, Picked, Section, build_pages, load_config,
+                              puzzles_to_fill, spare_pages)
 from sudoku_book.grader import grade, technique_level
 from sudoku_book.imposition import booklet_sides, padded_count
 from sudoku_book.layout import (BlankPage, IntroPage, Options, PuzzlePage,
@@ -157,25 +158,79 @@ def test_puzzles_fill_to_inside_back_cover():
     assert isinstance(pages[-2], PuzzlePage)
 
 
-def _add_puzzles(counts, n):
-    """Add n puzzles, odd sections first and the rest to the last section."""
-    counts = list(counts)
-    for i, c in enumerate(counts):
-        if n and c % 2:
-            counts[i] += 1
-            n -= 1
-    counts[-1] += n
-    return counts
-
-
 @pytest.mark.parametrize("intro_page", [True, False])
 @pytest.mark.parametrize("solutions", [True, False])
 @pytest.mark.parametrize("counts", [[n] for n in range(1, 25)] +
                          [[3, 4], [4, 3], [5, 5], [3, 5, 7], [1, 1, 1], [20, 16], [6, 9, 2]])
 def test_puzzles_to_fill(counts, intro_page, solutions):
     cfg, pages = _book(counts, intro_page, solutions)
-    extra, still_blank = puzzles_to_fill(cfg, spare_pages(pages))
-    _, filled = _book(_add_puzzles(counts, extra), intro_page, solutions)
-    _, over = _book(_add_puzzles(counts, extra + 1), intro_page, solutions)
+    even = [n + n % 2 for n in counts]
+    even[-1] += puzzles_to_fill(cfg, spare_pages(pages))
+    _, filled = _book(even, intro_page, solutions)
+    even[-1] += 1
+    _, over = _book(even, intro_page, solutions)
     assert len(filled) == len(pages) < len(over)
-    assert spare_pages(filled) == still_blank <= (1 if solutions else 0)
+    assert spare_pages(filled) <= (1 if solutions else 0)
+
+
+@pytest.mark.parametrize("line", ["", 'name = " "\n'])
+def test_section_name_is_optional(line, tmp_path):
+    config = tmp_path / "book.toml"
+    config.write_text(f"[[section]]\n{line}rating = [1.2, 1.2]\ncount = 2\n")
+    cfg = load_config(config)
+    pick = Picked(Record("h", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
+    pages, puzzles = build_pages(cfg, [(cfg.sections[0], [pick] * 2)])
+    assert pages[1].contents == [("Puzzles 1-2", "SE 1.2-1.2", 3)]
+    assert pages[2].label(puzzles[0]) == ("#1", "SE 1.2")
+
+
+# ---- build output --------------------------------------------------------------
+
+def _build(counts, tmp_path, monkeypatch, capsys, *flags):
+    """Run `build` on fake puzzles; return what it prints after the progress lines."""
+    pick = Picked(Record("h", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
+    monkeypatch.setattr(cli, "select_section", lambda cfg, sec, data, skip: [pick] * sec.count)
+    config = tmp_path / "book.toml"
+    config.write_text('output = "vol1"\nintro_page = false\n' + "".join(
+        f'[[section]]\nname = "Easy"\nrating = [1.2, 1.2]\ncount = {n}\n' for n in counts))
+    assert cli.main(["build", str(config), "--out", str(tmp_path / "out"),
+                     "--used", str(tmp_path / "used.txt"), *flags]) == 0
+    return capsys.readouterr().out.split("\n\n", 1)[1]
+
+
+@pytest.mark.parametrize("counts,numbers", [
+    ([12], "12 puzzles, 8 A5 pages = 2 A4 sheets, printed double-sided\n"),
+    ([8], "8 puzzles, 8 A5 pages = 2 A4 sheets, printed double-sided\n"
+          "  hint: blank space left\n"
+          "    add 4 puzzles\n"),
+    ([11], "11 puzzles, 8 A5 pages = 2 A4 sheets, printed double-sided\n"
+           "  hint: blank space left\n"
+           "    add 1 to each odd section\n"),
+    ([45, 60], "105 puzzles, 56 A5 pages = 14 A4 sheets, printed double-sided\n"
+               "  hint: blank space left\n"
+               "    add 1 to each odd section\n"
+               "    and add 2 puzzles\n"
+               "  warning: 14 sheets may be too thick to fold and staple neatly; "
+               "consider splitting into volumes of max 12 sheets\n"),
+])
+def test_build_output(counts, numbers, tmp_path, monkeypatch, capsys):
+    assert _build(counts, tmp_path, monkeypatch, capsys) == (
+        numbers + "\npuzzles not marked as used (run again with --mark-used once you print it, "
+        "so later books skip them)\n\nprint double-sided, flip on short edge\n")
+    assert not (tmp_path / "used.txt").exists()
+    assert {p.name for p in (tmp_path / "out").iterdir()} == {"print_vol1.pdf", "preview_vol1.pdf"}
+
+
+@pytest.mark.parametrize("flags", [[], ["--mark-used"]])
+def test_only_preview_warns_against_printing(flags, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr("reportlab.rl_config.pageCompression", 0)  # keep the text searchable
+    _build([12], tmp_path, monkeypatch, capsys, *flags)
+    warning = b"PREVIEW: NOT FOR PRINTING"
+    assert (tmp_path / "out" / "preview_vol1.pdf").read_bytes().count(warning) == 1
+    assert warning not in (tmp_path / "out" / "print_vol1.pdf").read_bytes()
+
+
+def test_build_output_mark_used(tmp_path, monkeypatch, capsys):
+    out = _build([12], tmp_path, monkeypatch, capsys, "--mark-used")
+    assert "\n\n12 puzzles marked as used in used.txt\n\nprint double-sided" in out
+    assert (tmp_path / "used.txt").exists()

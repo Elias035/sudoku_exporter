@@ -28,18 +28,25 @@ copy book.example.toml book.toml   # your own config (git-ignored)
 python -m sudoku_book stats                     # rating distribution of each bank file
 python -m sudoku_book stats hard --sample 500   # also the hardest technique for a sample
 python -m sudoku_book grade 8000700010700...    # grade one puzzle (81 digits, 0 = empty)
-python -m sudoku_book build book.toml           # writes out/<output>_booklet.pdf and _reading.pdf
+python -m sudoku_book build book.toml           # writes the PDFs to out/
 python -m sudoku_book build book.toml --mark-used   # also add the puzzles to used.txt
 python -m sudoku_book build book.toml --used D:\sudoku\used.txt --mark-used   # list kept outside the repo
 ```
+
+`build` writes two files to `out/` in the current folder, or to the folder given with `--out`
+(`<output>` is set in the config):
+
+- `print_<output>.pdf`: the booklet to print
+- `preview_<output>.pdf`: the same pages in reading order, for checking on screen; its title page has a red
+  "PREVIEW: NOT FOR PRINTING" box, because it won't come out as an A5 booklet
 
 The same config and seed always give the same book, as long as `used.txt` hasn't changed. After you
 print a book, run it once with `--mark-used` so the next volume picks new puzzles. Change `seed` for a
 different selection. A book built without `--mark-used` has a red "DRAFT: puzzles not marked as used"
 box on its title page, so a draft print is easy to tell apart from the real copy.
 
-If the last sheet has room left, `build` says how many more puzzles would fill it. Add them to the
-`count` of any section, starting with sections that have an odd count.
+If there is blank space left, `build` hints how to fill it without using more paper: add 1 to the `count`
+of each section where it is odd, then add the given number of puzzles to any section, in steps of 2.
 
 Rebuilding a volume after marking it picks different puzzles, because it now skips its own. To get it
 back exactly, rebuild with the register as it was before that volume was marked: for the first volume,
@@ -57,14 +64,15 @@ git-ignored, so keep a copy of the config for each volume you print if you want 
 | key | meaning |
 |---|---|
 | `title`, `subtitle` | text on the title page |
-| `output` | output file name prefix |
+| `output` | name used in the file names: `print_<output>.pdf`, `preview_<output>.pdf` |
 | `seed` | selection seed |
 | `exclude_used` | skip puzzles listed in `used.txt` |
 | `intro_page` | rules and contents on page 2; if `false`, puzzles start on page 2 |
 | `solutions` | solution grids at the back, each puzzle page scaled down to a quarter page (default `false`) |
 | `show_rating`, `show_technique` | what is printed next to each puzzle |
 | `stagger` | stagger each page's pair, top grid to the right and bottom grid to the left, 1 square apart; solutions follow |
-| `[[section]]` `name`, `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
+| `[[section]]` `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
+| `name` | optional section name, printed on its pages |
 | `max_technique` / `min_technique` | optional filter by the grader's hardest technique |
 
 SE ratings in the bank: easy = 1.2, medium = 1.5–2.3, hard = 2.5–4.8, diabolical = 5.0–9.3.
@@ -72,10 +80,10 @@ Above about 6.6, puzzles need chains and forcing techniques.
 
 ## Printing
 
-1. Print `out/<output>_booklet.pdf` on A4, **double-sided, flip on short edge**, at 100 % scale (not "fit to page").
+1. Print `out/print_<output>.pdf` on A4, **double-sided, flip on short edge**, at 100 % scale (not "fit to page").
 2. Keep the sheets in order, fold the stack in half and staple on the fold. The small marks at the
    top and bottom edges show where the fold goes.
-3. `_reading.pdf` holds the same pages as single A5 pages in reading order, for checking on screen.
+3. `out/preview_<output>.pdf` holds the same pages as single A5 pages in reading order, for checking on screen.
 
 Up to about 12 sheets (48 pages) fold and staple neatly; `build` warns above that.
 

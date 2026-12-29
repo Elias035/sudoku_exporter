@@ -27,7 +27,7 @@ MAX_SHEETS = 12  # a typical long-reach stapler handles about this many
 
 @dataclass
 class Section:
-    name: str
+    name: str  # may be blank
     low: float
     high: float
     count: int
@@ -55,7 +55,7 @@ def load_config(path: Path) -> Config:
         low, high = s["rating"]
         sections.append(
             Section(
-                name=s["name"],
+                name=s.get("name", ""),
                 low=float(low),
                 high=float(high),
                 count=int(s["count"]),
@@ -114,8 +114,9 @@ def select_section(cfg: Config, sec: Section, data_dir: Path, skip: set[str],
         if len(picked) == sec.count:
             break
     if len(picked) < sec.count:
+        label = f"section {sec.name!r}" if sec.name.strip() else "unnamed section"
         raise RuntimeError(
-            f"section {sec.name!r}: found only {len(picked)} of {sec.count} puzzles "
+            f"{label}: found only {len(picked)} of {sec.count} puzzles "
             f"(rating {sec.low}-{sec.high}); widen the range or relax the technique filter"
         )
     # easiest first: bank SE rating, then our hardest technique, then step score
@@ -131,7 +132,7 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]],
         items = []
         for p in picks:
             number += 1
-            items.append(BookPuzzle(number, sec.name, p.record.puzzle, p.solution,
+            items.append(BookPuzzle(number, sec.name.strip(), p.record.puzzle, p.solution,
                                     p.record.rating, p.technique, p.record.hash))
         puzzles_by_section.append((sec, items))
     all_puzzles = [p for _, items in puzzles_by_section for p in items]
@@ -142,19 +143,22 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]],
     contents: list[tuple[str, str, int]] = []
     for sec, items in puzzles_by_section:
         start = first_page + len(body)
-        detail = f"Puzzles {items[0].number}-{items[-1].number}"
+        name = sec.name.strip()
+        entry = [name] if name else []
+        entry.append(f"Puzzles {items[0].number}-{items[-1].number}")
         if cfg.options.show_rating:
-            detail += f" · SE {items[0].rating:.1f}-{items[-1].rating:.1f}"
-        contents.append((sec.name, detail, start))
+            entry.append(f"SE {items[0].rating:.1f}-{items[-1].rating:.1f}")
+        contents.append((entry[0], " · ".join(entry[1:]), start))
         for k in range(0, len(items), 2):
-            body.append(PuzzlePage(sec.name, items[k:k + 2], cfg.options))
+            body.append(PuzzlePage(name, items[k:k + 2], cfg.options))
     if cfg.solutions:
         sol_start = first_page + len(body)
         contents.append(("Solutions", "", sol_start))
         per = SolutionsPage.PUZZLE_PAGES
         body += [SolutionsPage(body[k:k + per], "Solutions") for k in range(0, len(body), per)]
 
-    title = TitlePage(cfg.title, cfg.subtitle, [(s.name, s.count) for s, _ in chosen], unmarked=not marked)
+    title = TitlePage(cfg.title, cfg.subtitle, [(s.name.strip(), s.count) for s, _ in chosen],
+                      unmarked=not marked)
     pages: list[Page] = [title]
     if cfg.intro_page:
         pages.append(IntroPage(contents, cfg.options.show_rating))
@@ -175,22 +179,16 @@ def spare_pages(pages: list[Page]) -> int:
     return n
 
 
-def puzzles_to_fill(cfg: Config, spare: int) -> tuple[int, int]:
-    """(puzzles that still fit without another sheet, pages blank even then).
-
-    Assumes sections with an odd count, whose last page is half empty, are filled first.
-    """
+def puzzles_to_fill(cfg: Config, spare: int) -> int:
+    """Puzzles that fit in the spare pages once every odd section count is rounded up to even."""
     puzzle_pages = sum(ceil(s.count / 2) for s in cfg.sections)
-    odd = sum(s.count % 2 for s in cfg.sections)
+    per = SolutionsPage.PUZZLE_PAGES
 
     def added_pages(n: int) -> int:
-        pages = max(0, n - odd + 1) // 2
-        if cfg.solutions:
-            per = SolutionsPage.PUZZLE_PAGES
-            pages += ceil((puzzle_pages + pages) / per) - ceil(puzzle_pages / per)
-        return pages
+        extra_solutions = ceil((puzzle_pages + n) / per) - ceil(puzzle_pages / per)
+        return n + (extra_solutions if cfg.solutions else 0)
 
     n = 0
     while added_pages(n + 1) <= spare:
         n += 1
-    return n, spare - added_pages(n)
+    return 2 * n
