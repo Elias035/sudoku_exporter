@@ -83,6 +83,7 @@ Above about 6.6, puzzles need chains and forcing techniques.
 ## Colouring images
 
 Put black-and-white PNG or JPG line art in these folders. They are git-ignored, so a fresh clone has none.
+[docs/finding-images.md](docs/finding-images.md) explains where to find free images and how to fetch them.
 
 | folder | suits |
 |---|---|
