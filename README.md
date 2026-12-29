@@ -75,7 +75,7 @@ git-ignored, so keep a copy of the config for each volume you print if you want 
 | `[[section]]` `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
 | `name` | optional section name, printed on its pages |
 | `max_technique` / `min_technique` | optional filter by the grader's hardest technique |
-| `[[colouring_images]]` `detail`, `count` | optional: this many images of one detail level (see below) |
+| `[[colouring_images]]` `folder`, `count` | optional: this many images from one folder (see below) |
 
 SE ratings in the bank: easy = 1.2, medium = 1.5–2.3, hard = 2.5–4.8, diabolical = 5.0–9.3.
 Above about 6.6, puzzles need chains and forcing techniques.
@@ -92,12 +92,12 @@ Put black-and-white PNG or JPG line art in these folders. They are git-ignored, 
 | `colouring/detailed/` | adults: fine line art |
 | `colouring/biblical/` | Bible scenes and church subjects, mostly simple to medium |
 
-You can add folders of your own, for any subject: `detail` takes the name of any folder in `colouring/`.
+You can add folders of your own, for any subject: `folder` takes the name of any folder in `colouring/`.
 Then ask for images in the config, with one entry per folder:
 
 ```toml
 [[colouring_images]]
-detail = "medium"
+folder = "medium"
 count = 4
 ```
 

@@ -64,13 +64,13 @@ def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) ->
     """The images for all [[colouring_images]] entries, never the same one twice.
 
     An entry either names its images (`files`), which are then used even if they are in skip,
-    or asks for a number of random ones from a folder (`detail` and `count`).
+    or asks for a number of random ones from a folder (`folder` and `count`).
     """
     chosen: dict[str, Path] = {}  # named images by id
     for entry in entries:
-        if set(entry) not in ({"files"}, {"detail", "count"}) or not isinstance(entry.get("files", []), list):
+        if set(entry) not in ({"files"}, {"folder", "count"}) or not isinstance(entry.get("files", []), list):
             raise ValueError('colouring_images: each entry needs either files = ["folder/name", ...] '
-                             "or both detail and count")
+                             "or both folder and count")
         for name in entry.get("files", []):
             path = _named(name, root)
             chosen[_image_id(path)] = path
@@ -79,18 +79,18 @@ def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) ->
     for entry in entries:
         if "files" in entry:
             continue
-        detail = entry["detail"]
-        if detail not in folders:
-            raise ValueError(f"colouring_images: detail is {detail!r}, but the folders in "
+        name = entry["folder"]
+        if name not in folders:
+            raise ValueError(f"colouring_images: folder is {name!r}, but the folders in "
                              f"{root / FOLDER} are: {', '.join(folders) or 'none'}")
-        counts[detail] += int(entry["count"])
+        counts[name] += int(entry["count"])
     images: list[Activity] = [ColouringImage(p) for p in chosen.values()]
-    for detail, count in counts.items():
-        folder = folders[detail]
+    for name, count in counts.items():
+        folder = folders[name]
         files = sorted(p for p in folder.rglob("*") if p.suffix.lower() in SUFFIXES and _image_id(p) not in chosen)
         unused = [p for p in files if _image_id(p) not in skip]
         if len(unused) < count:
-            wanted = f"{count} {detail} images wanted" + (" besides those in files" if chosen else "")
+            wanted = f"{count} {name} images wanted" + (" besides those in files" if chosen else "")
             message = f"colouring_images: {wanted}, but {folder} has {len(unused)}"
             if len(unused) < len(files):
                 message += (f" unused ({len(files) - len(unused)} already used); add images, lower the count, "

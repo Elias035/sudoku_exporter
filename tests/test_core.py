@@ -333,14 +333,14 @@ def test_which_images_fit_half_a_page(folder, box, fits, tmp_path):
 def test_any_folder_can_be_chosen_with_its_subfolders(tmp_path):
     _image(tmp_path / "colouring" / "biblical" / "a.png")
     _image(tmp_path / "colouring" / "biblical" / "detailed" / "b.png", box=(0, 0, 90, 90))
-    found = colouring.load([{"detail": "biblical", "count": 2}], random.Random(1), tmp_path, set())
+    found = colouring.load([{"folder": "biblical", "count": 2}], random.Random(1), tmp_path, set())
     assert {a.path.name for a in found} == {"a.png", "b.png"}
 
 
 def test_colouring_images_are_picked_by_seed_without_repeats(tmp_path):
     for k in range(6):
         _image(tmp_path / "colouring" / "simple" / f"{k}.png")
-    entries = {"colouring_images": [{"detail": "simple", "count": 2}, {"detail": "simple", "count": 2}]}
+    entries = {"colouring_images": [{"folder": "simple", "count": 2}, {"folder": "simple", "count": 2}]}
 
     def names(seed):
         return [a.path.name for a in load_activities(entries, seed, tmp_path, set())]
@@ -361,19 +361,19 @@ def test_colouring_images_can_be_named(tmp_path):
         return [a.path.name for a in colouring.load(list(entries), random.Random(1), tmp_path, skip)]
 
     assert names(named) == ["2.png", "0.png"]
-    assert sorted(names({"detail": "simple", "count": 2}, named)) == ["0.png", "1.png", "2.png", "3.png"]
+    assert sorted(names({"folder": "simple", "count": 2}, named)) == ["0.png", "1.png", "2.png", "3.png"]
     with pytest.raises(ValueError, match="3 simple images wanted besides those in files, but .* has 2"):
-        names(named, {"detail": "simple", "count": 3})
+        names(named, {"folder": "simple", "count": 3})
 
 
 @pytest.mark.parametrize("entry,message", [
-    ({"detail": "tiny", "count": 1}, "detail is 'tiny', but the folders in .* are: medium, simple"),
-    ({"count": 1}, "each entry needs either files = .* or both detail and count"),
+    ({"folder": "tiny", "count": 1}, "folder is 'tiny', but the folders in .* are: medium, simple"),
+    ({"count": 1}, "each entry needs either files = .* or both folder and count"),
     ({"files": ["simple/a"], "count": 1}, "each entry needs either"),
     ({"files": "simple/a"}, "each entry needs either"),
     ({"files": ["simple/b"]}, "there is no image 'simple/b' in "),
-    ({"detail": "simple", "count": 3}, "3 simple images wanted, but .* has 1"),
-    ({"detail": "medium", "count": 1}, "1 medium images wanted, but .* has 0"),
+    ({"folder": "simple", "count": 3}, "3 simple images wanted, but .* has 1"),
+    ({"folder": "medium", "count": 1}, "1 medium images wanted, but .* has 0"),
 ])
 def test_colouring_errors(entry, message, tmp_path):
     (tmp_path / "colouring" / "medium").mkdir(parents=True)
@@ -394,7 +394,7 @@ def test_build_with_colouring_images(tmp_path, monkeypatch, capsys):
         _image(tmp_path / "colouring" / "simple" / f"{k}.png")
     # 11 puzzles: one image fills the odd half page, two get their own; no hint about it
     out = _build([11], tmp_path, monkeypatch, capsys,
-                 extra='[[colouring_images]]\ndetail = "simple"\ncount = 3\n')
+                 extra='[[colouring_images]]\nfolder = "simple"\ncount = 3\n')
     assert out.startswith("11 puzzles + 3 other activities, 12 A5 pages = 3 A4 sheets, printed double-sided\n"
                           "  hint: blank space left\n    add 4 puzzles\n\n")
 
@@ -404,7 +404,7 @@ def test_used_images_are_skipped(tmp_path, monkeypatch, capsys):
     folder = tmp_path / "colouring" / "simple"
     for k in range(4):  # different contents, and names with spaces
         _image(folder / f"my image {k}.png", box=(0, 0, 200 + k, 100))
-    extra = '[[colouring_images]]\ndetail = "simple"\ncount = 2\n'
+    extra = '[[colouring_images]]\nfolder = "simple"\ncount = 2\n'
     used = tmp_path / "used.txt"
 
     def images():
