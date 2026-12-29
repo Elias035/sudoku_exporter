@@ -1,4 +1,4 @@
-"""Colouring images, picked from the folders inside colouring/: simple, medium, christian, ..."""
+"""Colouring images, picked from the folders inside colouring/: simple, medium, biblical, ..."""
 
 from __future__ import annotations
 

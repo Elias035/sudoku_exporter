@@ -20,8 +20,8 @@ each image came from and its licence.
 | `medium` | many small but colourable areas, some hatching | `hydrangea`, `goldfish` |
 | `detailed` | fine engraving, needs a full page | `swan`, `sea-turtle` |
 
-Images can also be grouped by subject, in a folder of any name. `christian/` holds Bible scenes and church
-subjects of every level; put finely engraved ones in `christian/detailed/`, so they never fill half a page.
+Images can also be grouped by subject, in a folder of any name. `biblical/` holds Bible scenes and church
+subjects of every level; put finely engraved ones in `biblical/detailed/`, so they never fill half a page.
 
 ## Where to look
 
@@ -32,9 +32,9 @@ All on [Wikimedia Commons](https://commons.wikimedia.org). Licences differ from 
 | [Coloring pages](https://commons.wikimedia.org/wiki/Category:Coloring_pages) | US National Park Service animals and fossils (public domain, mostly landscape); old woodcuts from the "Coloring Book BCT, 2017" set |
 | [PD-ScottForesman](https://commons.wikimedia.org/wiki/Category:PD-ScottForesman) | thousands of public-domain textbook drawings, named `<Subject> (PSF).png`; the best source for `medium` |
 | [Line art of flowers](https://commons.wikimedia.org/wiki/Category:Line_art_of_flowers), [mammals](https://commons.wikimedia.org/wiki/Category:Line_art_of_mammals), [birds](https://commons.wikimedia.org/wiki/Category:Line_art_of_birds), [fish](https://commons.wikimedia.org/wiki/Category:Line_art_of_fish), [insects](https://commons.wikimedia.org/wiki/Category:Line_art_of_insects), [plants](https://commons.wikimedia.org/wiki/Category:Line_art_of_plants) | the same kind of drawings by subject, mixed with scans of old books |
-| [The Old Old Story](https://commons.wikimedia.org/wiki/Category:The_Old_Old_Story) | outline scenes from the Bible and daily life, 1866, about 740 px wide; for `christian` |
+| [The Old Old Story](https://commons.wikimedia.org/wiki/Category:The_Old_Old_Story) | outline scenes from the Bible and daily life, 1866, about 740 px wide; for `biblical` |
 
-For `christian/`, search the PD-ScottForesman category for church words such as Pulpit, Vestment or Cathedral.
+For `biblical/`, search the PD-ScottForesman category for church words such as Pulpit, Vestment or Cathedral.
 Look closely at church ornament: both Font drawings there have a sun-like wheel. The 1860 Bible engravings by
 Schnorr von Carolsfeld are free too, but nearly all are too dark to colour.
 

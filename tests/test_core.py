@@ -320,8 +320,8 @@ def test_colouring_image_is_trimmed_on_white(tmp_path):
     ("simple", (0, 0, 250, 100), True),
     ("medium", (0, 0, 250, 100), True),
     ("detailed", (0, 0, 250, 100), False),
-    ("christian", (0, 0, 250, 100), True),
-    ("christian/detailed", (0, 0, 250, 100), False),
+    ("biblical", (0, 0, 250, 100), True),
+    ("biblical/detailed", (0, 0, 250, 100), False),
     ("medium", (0, 0, 100, 190), False),
 ])
 def test_which_images_fit_half_a_page(folder, box, fits, tmp_path):
@@ -331,9 +331,9 @@ def test_which_images_fit_half_a_page(folder, box, fits, tmp_path):
 
 
 def test_any_folder_can_be_chosen_with_its_subfolders(tmp_path):
-    _image(tmp_path / "colouring" / "christian" / "a.png")
-    _image(tmp_path / "colouring" / "christian" / "detailed" / "b.png", box=(0, 0, 90, 90))
-    found = colouring.load([{"detail": "christian", "count": 2}], random.Random(1), tmp_path, set())
+    _image(tmp_path / "colouring" / "biblical" / "a.png")
+    _image(tmp_path / "colouring" / "biblical" / "detailed" / "b.png", box=(0, 0, 90, 90))
+    found = colouring.load([{"detail": "biblical", "count": 2}], random.Random(1), tmp_path, set())
     assert {a.path.name for a in found} == {"a.png", "b.png"}
 
 
