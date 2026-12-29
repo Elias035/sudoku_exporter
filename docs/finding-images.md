@@ -21,7 +21,7 @@ each image came from and its licence.
 | `detailed` | fine engraving, needs a full page | `swan`, `sea-turtle` |
 
 These three are the subfolders of `nature/`, for animals and plants. Vehicles, instruments and scenes from daily life go
-in `objects/`. `biblical/` holds only images that aren't tied to any one church, in
+in `other/`. `biblical/` holds only images that aren't tied to any one church, in
 subfolders named after what they show and how they are drawn:
 
 | folder in `biblical/` | looks like | examples |

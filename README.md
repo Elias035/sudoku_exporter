@@ -90,7 +90,7 @@ Put black-and-white PNG or JPG line art in these folders. They are git-ignored, 
 | `colouring/nature/simple/` | young children: bold outlines, large areas |
 | `colouring/nature/medium/` | older children and relaxed adults: many small but colourable areas |
 | `colouring/nature/detailed/` | adults: fine line art |
-| `colouring/objects/` | older children and adults: vehicles, instruments and scenes from daily life |
+| `colouring/other/` | older children and adults: vehicles, instruments and scenes from daily life |
 | `colouring/biblical/symbols_simple/` | young children: crosses, an anchor, a dove and the like in bold outlines |
 | `colouring/biblical/story_cartoon/` | young children: Bible stories in bold, funny outlines |
 | `colouring/biblical/story_picturebook/` | children: Bible stories in thin, friendly lines |
