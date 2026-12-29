@@ -305,13 +305,17 @@ class PuzzlePage(Page):
         return f"#{p.number}", " · ".join(right)
 
     LABEL_H = 6 * mm
+    LABEL_POINTS = 7.5
+    CAPITALS = 0.72 * LABEL_POINTS  # their height
+    LABEL_GAP = 1.6 * mm  # between a grid and its label
 
     def _slots(self, number: int) -> tuple[float, list[tuple[float, float]]]:
         """Size of the grids, and the lower-left corners of the upper and the lower one."""
         x0, y0, x1, y1 = content_box(number)
         gap, top = 7 * mm, y1 - HEADER_H - 3 * mm
         size = min((top - y0 - 2 * self.LABEL_H - gap) / 2, x1 - x0)
-        return size, _pair_slots((x0 + x1) / 2, top, size, self.LABEL_H, gap, self.options.stagger)
+        upper, (x, y) = _pair_slots((x0 + x1) / 2, top, size, self.LABEL_H, gap, self.options.stagger)
+        return size, [upper, (x, y + self.LABEL_GAP + self.CAPITALS)]  # the lower one's label is below it
 
     def grids(self, number: int) -> list[tuple[float, float, float]]:
         """Lower-left corner and size of each grid on the page."""
@@ -319,24 +323,23 @@ class PuzzlePage(Page):
         return [(x, y, size) for x, y in slots[:len(self.puzzles)]]
 
     def draw(self, c, number):
-        x0, _, x1, _ = content_box(number)
+        x0, y0, x1, _ = content_box(number)
         _header(c, number, self.section)
         size, slots = self._slots(number)
-        for p, (x, y) in zip(self.puzzles, slots):
+        for p, (x, y), below in zip(self.puzzles, slots, (False, True)):  # labels away from the lines between the two
             left, right = self.label(p)
-            c.setFillGray(1)  # hides any decoration behind the text
-            for text, font, points, at in ((left, FONT_BOLD, 11, x), (right, FONT, 8.5, x + size)):
-                w = c.stringWidth(text, font, points)
-                c.rect((at if at == x else at - w) - 2, y + size, w + 4, points + 2, stroke=0, fill=bool(text))
-            c.setFillColorRGB(*INK)
-            c.setFont(FONT_BOLD, 11)
-            c.drawString(x, y + size + 1.6 * mm, left)
-            c.setFont(FONT, 8.5)
-            c.setFillColorRGB(*GREY)
-            c.drawRightString(x + size, y + size + 1.6 * mm, right)
+            baseline = y - self.LABEL_GAP - self.CAPITALS if below else y + size + self.LABEL_GAP
+            for text, font, at_right in ((left, FONT_BOLD, False), (right, FONT, True)):
+                w = c.stringWidth(text, font, self.LABEL_POINTS)
+                text_x = x + size - w if at_right else x
+                c.setFillGray(1)  # hides any decoration behind the text, and 1 point around it
+                c.rect(text_x - 1, baseline - 1, w + 2, self.CAPITALS + 2, stroke=0, fill=bool(text))
+                c.setFont(font, self.LABEL_POINTS)
+                c.setFillColorRGB(*GREY)
+                c.drawString(text_x, baseline, text)
             draw_grid(c, x, y, size, p.givens)
         if self.filler:
-            self.filler.draw(c, x0, slots[1][1], x1 - x0, size)
+            self.filler.draw(c, x0, y0, x1 - x0, size)
 
 
 class SolutionsPage(Page):
