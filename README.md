@@ -141,7 +141,7 @@ random, but the same `seed` always gives the same pages.
   cross. Others are brass instruments (v. 1), scroll, key and mountain (v. 2), bread and fish (v. 3), dove (v. 4),
   candle (v. 6), and shield and sprouts (v. 7).
 - **Other biblical symbols:** lamb, open Bible, fish, boat, lighthouse, palm branch, Jesus on a donkey, basin and towel,
-  bread and cup, crown of thorns, three crosses and empty tomb.
+  bread and cup, crown of thorns, Jesus carrying the cross, three crosses and empty tomb.
 - **Personal symbols:** a rubber boot, with or without a herring in it.
 
 The title page has the joined symbol and a ribbon. The contents page and blank pages, the back cover included, have only

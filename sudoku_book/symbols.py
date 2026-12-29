@@ -165,7 +165,7 @@ SYMBOLS: dict[str, list[tuple[str | list, str]]] = {
                          "48.2 C14.2 45.4 8.4 42 11.8 38.5 C15.1 34.9 22.2 38.2 26.8 36.4 C31.5 34.5 30.6 "
                          "27.8 37.5 26.6 C44.3 25.5 47.6 32.2 53.7 32.5 C59.7 32.8 64.2 26.6 70.5 28.5 C76.8 "
                          "30.4 74.5 36.6 78.3 38.9 C82.2 41.1 89.5 39.1 91.6 43 C93.6 46.8 87 48.9 86.4 "
-                         "51.8Z", "shape"),
+                         "51.8Z", "line"),
                         ("M93.2 52.4 C92.5 56.4 85.1 55.8 82.2 58.3 C79.4 60.9 83 66.3 77.5 68.9 C71.9 71.4 "
                          "66.3 66 60.6 66.9 C54.8 67.7 52.8 74.7 45.7 74.3 C38.5 73.9 38 66.9 32.7 65.5 "
                          "C27.4 64.1 20.9 68.6 16.4 65.4 C11.9 62.3 16.7 57.9 15 55.1 C13.2 52.3 6.1 51.6 "
@@ -239,6 +239,36 @@ SYMBOLS: dict[str, list[tuple[str | list, str]]] = {
                ("M23.5 21C25.6 21 25.6 24.8 23.5 24.8C21.4 24.8 21.4 21 23.5 21Z", "shape"),
                ("M8 41C11 42 13 42 15 40M10.5 36L11.5 36.5M14 28.5L22 42M18 35.5C25 44 34 42 40 33", "line"),
                ("M31.2 90L38.2 90M89.2 90L96.3 90M63 88.5L70 88.5M51.4 88.5L58.4 88.5", "line"), *RIDER],
+    "carrying the cross": [("M0 99.5C28 98.5 58 91 76 83.5C85 79.5 92 73 98 64", "line"),
+                          ("M10 103.5C15 103.3 20 102.8 25 102 M44 101C50 99.5 57 97.2 62 95 M83 87C87 84.5 90.5 "
+                           "81.5 93.5 78 M66 99.5C71 97.7 76 95.4 80 93", "fine"),
+                          ("M31 84L28 92C27 95.5 31 98 41 95.5C41.5 92.5 37 92.5 35.5 90L38 85Z", "shape"),
+                          ("M65.5 74L66 87C71 87.5 79 85 83 81C82 78 76.5 80 73.5 78L73 72Z", "shape"),
+                          ("M66 41C58 40 52 44 50 50C46 58 42 64 38 71C35 77 32 81 28 85.5C34 90 43 89.5 49 "
+                           "85.5C58 84 67 79.5 75.5 73.5C76 69 73 66 69.5 63C67 60 69 56 72 50C73 46 70 43 66 41Z", "shape"),
+                          ("M42.5 63C50 67 60 67 68 62.5M41 66C49 70 60 70 68.5 65", "fine"),
+                          ("M46 72C44 78 41 82 37 87.5M54 72C55 77 53 81 49.5 85M62 71C66 72 68.5 74 69 77.5", "fine"),
+                          ("M57 48C54 53 52 60 54.5 65.5C57.5 71 67 70.5 76 66.5L72 61Z", "shape"),
+                          ("M58.5 66C62 67 66 66.5 69 65", "fine"),
+                          ("M-0 91.4L62.2 29.2L67.8 34.8L5.6 97Z", "shape"),
+                          ("M32.5 29.2L38.2 23.5L73.5 58.8L67.8 64.5Z", "shape"),
+                          ("M4.6 90.3L15.2 79.7 M15.9 83.2L28.6 70.5 M29.5 65.8L42.3 53.1 M37.2 62.1L45.6 53.6 "
+                           "M36.4 29.5L44.9 38 M42 30.9L49.1 38 M60.4 49.3L63.3 52.1", "fine"),
+                          ("M66 60C65 57 67 54.5 70 55C74 55.5 76 59 75 62C74 65 71 66 69 64.5Z", "shape"),
+                          ("M67.5 58.5L71 58M68 61L72 60.5", "fine"),
+                          ("M66.9 30C68.6 21.6 73.5 20.1 77.9 21.9C82.4 23.7 84.9 28.1 80.2 35.3C78.6 38.5 80.2 "
+                           "41.8 78.1 44.9C75.1 45.8 72.6 43.4 73.1 40.2L68.6 38.4C66.7 41.1 63.3 41 61.8 "
+                           "38.2C62.4 34.6 65.9 33.4 66.9 30Z", "shape"),
+                          ("M76.9 24.5C73.8 24.6 71.1 26.4 69.4 29.7C68.2 32.6 68.1 35.6 68.6 38.4C68.8 40.2 69.1 "
+                           "41.6 69.5 42.6C70.6 42.2 71.7 41.4 73.1 40.2C75.4 38.6 77.4 36.4 78.6 33.4C79.7 29.9 "
+                           "79 26.7 76.9 24.5Z", "shape"),
+                          ("M73.7 34.8C72.9 33.8 71.6 33.6 70.3 34.3 M73.7 34.8C74.9 34.5 75.8 35.2 76.2 36.4 "
+                           "M75.4 31L74.9 33.2 M69.9 37.5L69.7 40 M71.5 38.2L70.5 40.9 M73.1 38.9L71.6 40.7 M71.8 "
+                           "36.1C72.2 36.7 73.1 37.1 74 36.9", "fine"),
+                          ("M69.2 25.7C72.3 23.1 72.5 27.9 75.7 26.2C78.9 24.8 78.9 30.1 82.4 28.9 M70 23.8C71 "
+                           "27.3 73.7 23.6 75.2 27.6C76.8 30 80 26.2 81.7 30.7", "line"),
+                          ("M71.6 23.7L71.8 21.2M74.4 25.2L75.1 22.7M77.9 26L79.4 24.1M80.8 27.6L82.7 26.1", "fine"),
+                          ("M72.4 29.9L72.4 30.4M77.5 31.3L77.4 31.8", "line")],
 }
 
 CROSSES = ["cross", "cross", "wooden cross", "shining cross"]
@@ -248,7 +278,7 @@ SPROUTS = ["sprout", "seedling"]
 BOOTS = ["rubber boot", "herring in a boot"]  # just for fun
 BIBLICAL = ["scroll", "key", "mountain", "bread and fish", "dove", "candle", "shield",  # verses 2 to 7
             "lamb", "open Bible", "fish", "three crosses", "crown of thorns", "empty tomb", "boat", "lighthouse",
-            "palm branch", "donkey", "basin and towel", "bread and cup"]
+            "palm branch", "donkey", "basin and towel", "bread and cup", "carrying the cross"]
 OTHERS = [*BRASS, *SPROUTS, *BOOTS, *2 * BIBLICAL]  # each variant comes half as often as a symbol without any
 # In mm, of the whole square. All symbols take up about as much room as the crucifix (24 x 33 mm), rather less than more.
 # Wide ones may be a little wider than it, up to the 27 mm that fit beside a puzzle.
@@ -258,4 +288,4 @@ SIZES = {"cross": 35.6, "shining cross": 36.4, "wooden cross": 28,  # equally ta
          "rubber boot": 34, "herring in a boot": 34, "scroll": 27, "key": 35, "mountain": 27, "bread and fish": 25,
          "dove": 27, "candle": 33, "shield": 29, "lamb": 28, "open Bible": 28, "fish": 27.5, "three crosses": 27,
          "crown of thorns": 26.5, "empty tomb": 26, "boat": 27.5, "lighthouse": 26, "palm branch": 31, "donkey": 25,
-         "basin and towel": 29, "bread and cup": 28.5}
+         "basin and towel": 29, "bread and cup": 28.5, "carrying the cross": 27}
