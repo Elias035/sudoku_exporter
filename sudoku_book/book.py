@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import tomllib
 from dataclasses import dataclass
+from math import ceil
 from pathlib import Path
 
 from . import bank
@@ -173,3 +174,24 @@ def spare_pages(pages: list[Page]) -> int:
             break
         n += 1
     return n
+
+
+def puzzles_to_fill(cfg: Config, spare: int) -> tuple[int, int]:
+    """(puzzles that still fit without another sheet, pages blank even then).
+
+    Assumes sections with an odd count, whose last page is half empty, are filled first.
+    """
+    total = sum(s.count for s in cfg.sections)
+    odd = sum(s.count % 2 for s in cfg.sections)
+
+    def added_pages(n: int) -> int:
+        pages = max(0, n - odd + 1) // 2
+        if cfg.solutions:
+            per = SolutionsPage.PER_PAGE
+            pages += ceil((total + n) / per) - ceil(total / per)
+        return pages
+
+    n = 0
+    while added_pages(n + 1) <= spare:
+        n += 1
+    return n, spare - added_pages(n)

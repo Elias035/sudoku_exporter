@@ -38,6 +38,9 @@ print a book, run it once with `--mark-used` so the next volume picks new puzzle
 different selection. A book built without `--mark-used` has a red "DRAFT: puzzles not marked as used"
 box on its title page, so a draft print is easy to tell apart from the real copy.
 
+If the last sheet has room left, `build` says how many more puzzles would fill it. Add them to the
+`count` of any section, starting with sections that have an odd count.
+
 Rebuilding a volume after marking it picks different puzzles, because it now skips its own. To get it
 back exactly, rebuild with the register as it was before that volume was marked: for the first volume,
 set `exclude_used = false`; for a later one, use a copy of `used.txt` cut off at that volume's `#` header.

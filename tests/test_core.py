@@ -1,7 +1,8 @@
 import pytest
 
 from sudoku_book.bank import Record
-from sudoku_book.book import Config, Picked, Section, build_pages, spare_pages
+from sudoku_book.book import (Config, Picked, Section, build_pages, puzzles_to_fill,
+                              spare_pages)
 from sudoku_book.grader import grade, technique_level
 from sudoku_book.imposition import booklet_sides, padded_count
 from sudoku_book.layout import (BlankPage, IntroPage, Options, PuzzlePage,
@@ -110,13 +111,16 @@ def test_technique_aliases():
 
 # ---- page order --------------------------------------------------------------
 
-def _pages(count, intro_page=True, solutions=False, marked=False):
-    sec = Section("Easy", 1.2, 1.2, count)
-    cfg = Config("Sudoku", "", "t", 1, False, intro_page, solutions, Options(), [sec])
-    picks = [Picked(Record(f"h{i}", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
-             for i in range(count)]
-    pages, _ = build_pages(cfg, [(sec, picks)], marked=marked)
-    return pages
+def _book(counts, intro_page=True, solutions=False, marked=False):
+    sections = [Section("Easy", 1.2, 1.2, n) for n in counts]
+    cfg = Config("Sudoku", "", "t", 1, False, intro_page, solutions, Options(), sections)
+    pick = Picked(Record("h", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
+    pages, _ = build_pages(cfg, [(s, [pick] * s.count) for s in sections], marked=marked)
+    return cfg, pages
+
+
+def _pages(count, *args, **kwargs):
+    return _book([count], *args, **kwargs)[1]
 
 
 @pytest.mark.parametrize("marked", [True, False])
@@ -143,3 +147,27 @@ def test_puzzles_fill_to_inside_back_cover():
     pages = _pages(12, intro_page=False)
     assert len(pages) == 8 and spare_pages(pages) == 0
     assert isinstance(pages[-2], PuzzlePage)
+
+
+def _add_puzzles(counts, n):
+    """Add n puzzles, odd sections first and the rest to the last section."""
+    counts = list(counts)
+    for i, c in enumerate(counts):
+        if n and c % 2:
+            counts[i] += 1
+            n -= 1
+    counts[-1] += n
+    return counts
+
+
+@pytest.mark.parametrize("intro_page", [True, False])
+@pytest.mark.parametrize("solutions", [True, False])
+@pytest.mark.parametrize("counts", [[n] for n in range(1, 25)] +
+                         [[3, 4], [4, 3], [5, 5], [3, 5, 7], [1, 1, 1], [20, 16], [6, 9, 2]])
+def test_puzzles_to_fill(counts, intro_page, solutions):
+    cfg, pages = _book(counts, intro_page, solutions)
+    extra, still_blank = puzzles_to_fill(cfg, spare_pages(pages))
+    _, filled = _book(_add_puzzles(counts, extra), intro_page, solutions)
+    _, over = _book(_add_puzzles(counts, extra + 1), intro_page, solutions)
+    assert len(filled) == len(pages) < len(over)
+    assert spare_pages(filled) == still_blank <= (1 if solutions else 0)

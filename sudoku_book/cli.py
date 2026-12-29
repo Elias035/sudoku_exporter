@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 from . import bank
-from .book import MAX_SHEETS, build_pages, load_config, select_section, spare_pages
+from .book import (MAX_SHEETS, build_pages, load_config, puzzles_to_fill,
+                   select_section, spare_pages)
 from .grader import LABEL, TECHNIQUES, grade
 from .layout import render_booklet, render_reading
 from .solver import unique_solution
@@ -84,9 +85,12 @@ def cmd_build(args) -> int:
     print(f"  booklet (print this): {booklet}")
     print(f"  reading order preview: {reading}")
     print("  print double-sided, 'flip on short edge', fold the stack in half and staple on the fold")
-    spare = spare_pages(pages)
-    if spare:
-        print(f"  note: {spare} blank page(s) before the back cover")
+    extra, still_blank = puzzles_to_fill(cfg, spare_pages(pages))
+    if extra:
+        odd_first = " (odd-count sections first)" if any(s.count % 2 for s in cfg.sections) else ""
+        print(f"  note: blank space left, add {extra} more puzzle{'s' if extra > 1 else ''} to fill them{odd_first}")
+    if still_blank:  # only with solutions, where a puzzle page may also need a solutions page
+        print(f"  note: {still_blank} page before the back cover stays blank")
     if sheets > MAX_SHEETS:
         print(f"  warning: {sheets} sheets may be too thick to fold and staple neatly; "
               f"consider splitting into volumes of <= {MAX_SHEETS} sheets")
