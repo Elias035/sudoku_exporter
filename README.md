@@ -131,21 +131,24 @@ files = ["nature/medium/lion", "biblical/story_engraved/shepherds"]
 
 ## Decoration
 
-With `decoration = true` every puzzle page gets its own mix of light grey lines and one to three small symbols around
-the puzzles. Kinds of lines, places, sizes and angles are random, but the same `seed` always gives the same pages.
+With `decoration = true` every puzzle page gets light grey lines flowing down the page and two small symbols, one beside
+the middle of each puzzle. Both keep to the side with more room. The symbols and the kind and shape of the lines are
+random, but the same `seed` always gives the same pages.
 
-- **Lines:** silky ribbons, braids, water, gusts of wind and ripples.
-- **Symbols from 1 Corinthians 13:** cross, anchor, heart, heart with cross, and one that joins all three stand for
-  faith, hope and love (v. 13). They come more often and are larger and darker. The others are brass instruments
-  (v. 1), scroll, key and mountain (v. 2), bread (v. 3), dove (v. 4), candle (v. 6), shield and sprout (v. 7), and
-  mirror (v. 12).
-- **Personal symbols:** a rubber boot.
+- **Lines:** silky ribbons, veils, braids, gusts of wind with curls, and now and then water.
+- **Symbols from 1 Corinthians 13:** crosses, anchor, heart, heart with cross, and one that joins all three stand for
+  faith, hope and love (v. 13). One of these is on every page, a little larger and darker, and half of the time it is a
+  cross. Others are brass instruments (v. 1), scroll, key and mountain (v. 2), bread and fish (v. 3), dove (v. 4),
+  candle (v. 6), and shield and sprouts (v. 7).
+- **Other biblical symbols:** lamb, open Bible, fish, boat, lighthouse, palm branch, Jesus on a donkey, basin and towel,
+  bread and cup, crown of thorns, three crosses and empty tomb.
+- **Personal symbols:** a rubber boot, with or without a herring in it.
 
 The title page has the joined symbol and a ribbon. The contents page and blank pages, the back cover included, have only
 lines; colouring and solution pages stay plain.
 
-It is all thin grey lines, to save ink. Everything is in `sudoku_book/decoration.py`: to add a symbol, draw it in
-`SYMBOLS` and put its name in `MAIN`, `CHAPTER` or `PERSONAL`.
+It is all thin grey lines, to save ink. To add a symbol, draw it in `SYMBOLS` in `sudoku_book/symbols.py` and put its name
+in one of the lists below them. A name listed twice comes twice as often.
 
 ## Printing
 
@@ -176,6 +179,7 @@ Code lives in `sudoku_book/`:
 | `colouring.py` | colouring images |
 | `layout.py` | page drawing |
 | `decoration.py` | lines and symbols around the puzzles |
+| `symbols.py` | drawings of the symbols, and how often each comes |
 | `imposition.py` | booklet page order |
 | `book.py` | config and selection |
 | `cli.py` | command line |

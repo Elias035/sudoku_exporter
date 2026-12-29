@@ -72,9 +72,12 @@ def content_box(number: int) -> tuple[float, float, float, float]:
 
 def _page_number(c: Canvas, number: int) -> None:
     x0, _, x1, _ = content_box(number)
+    y = MARGIN_BOTTOM / 2 - 1
+    w = c.stringWidth(str(number), FONT, 9)
+    c.setFillGray(1)  # hides any decoration behind it
+    c.rect((x1 - w if number % 2 else x0) - 2, y - 2, w + 4, 10.5, stroke=0, fill=1)
     c.setFont(FONT, 9)
     c.setFillColorRGB(*GREY)
-    y = MARGIN_BOTTOM / 2 - 1
     if number % 2:
         c.drawRightString(x1, y, str(number))
     else:
@@ -310,14 +313,10 @@ class PuzzlePage(Page):
         size = min((top - y0 - 2 * self.LABEL_H - gap) / 2, x1 - x0)
         return size, _pair_slots((x0 + x1) / 2, top, size, self.LABEL_H, gap, self.options.stagger)
 
-    def taken(self, number: int) -> list[tuple[float, float, float, float]]:
-        """(x0, y0, x1, y1) of each area in use, where no decoration may go."""
-        x0, _, x1, y1 = content_box(number)
+    def grids(self, number: int) -> list[tuple[float, float, float]]:
+        """Lower-left corner and size of each grid on the page."""
         size, slots = self._slots(number)
-        used = [(x, y, x + size, y + size + self.LABEL_H) for x, y in slots[:len(self.puzzles)]]
-        if self.filler:
-            used.append((x0, slots[1][1], x1, slots[1][1] + size))
-        return [*used, (x0, y1 - HEADER_H, x1, y1), (x0, 0, x1, MARGIN_BOTTOM)]  # header and page number
+        return [(x, y, size) for x, y in slots[:len(self.puzzles)]]
 
     def draw(self, c, number):
         x0, _, x1, _ = content_box(number)
@@ -326,9 +325,9 @@ class PuzzlePage(Page):
         for p, (x, y) in zip(self.puzzles, slots):
             left, right = self.label(p)
             c.setFillGray(1)  # hides any decoration behind the text
-            for text, font, at in ((left, FONT_BOLD, x), (right, FONT, x + size)):
-                w = c.stringWidth(text, font, 11) + 2
-                c.rect(at if at == x else at - w, y + size, w, self.LABEL_H, stroke=0, fill=1)
+            for text, font, points, at in ((left, FONT_BOLD, 11, x), (right, FONT, 8.5, x + size)):
+                w = c.stringWidth(text, font, points)
+                c.rect((at if at == x else at - w) - 2, y + size, w + 4, points + 2, stroke=0, fill=bool(text))
             c.setFillColorRGB(*INK)
             c.setFont(FONT_BOLD, 11)
             c.drawString(x, y + size + 1.6 * mm, left)

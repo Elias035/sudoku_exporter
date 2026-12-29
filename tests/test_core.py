@@ -1,20 +1,21 @@
-import math
 import random
 
 import pytest
 from PIL import Image, ImageDraw
+from reportlab.lib.units import mm
 
 from sudoku_book import cli, colouring, layout
 from sudoku_book.activities import load_activities
 from sudoku_book.bank import Record
 from sudoku_book.book import (Config, Picked, Section, build_pages, load_config,
                               puzzles_to_fill, spare_pages)
-from sudoku_book.decoration import CHAPTER, MAIN, PERSONAL, SYMBOLS, Symbol, decorate
+from sudoku_book.decoration import BEND, ROUTES, STYLES, Lines, Symbol, _flow, _tightest, decorate
 from sudoku_book.grader import grade, technique_level
 from sudoku_book.imposition import booklet_sides, padded_count
 from sudoku_book.layout import (Activity, ActivityPage, BlankPage, IntroPage, Options, PuzzlePage,
                                 SolutionsPage, TitlePage)
 from sudoku_book.solver import solve, to_string, unique_solution
+from sudoku_book.symbols import BRASS, CROSSES, MAIN, OTHERS, SYMBOLS
 
 # Classic example puzzle (needs only singles) and its solution.
 EASY = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
@@ -118,9 +119,9 @@ def test_technique_aliases():
 
 # ---- page order --------------------------------------------------------------
 
-def _book(counts, intro_page=True, solutions=False, marked=False, activities=(), seed=1):
+def _book(counts, intro_page=True, solutions=False, marked=False, activities=(), seed=1, options=Options()):
     sections = [Section("Easy", 1.2, 1.2, n) for n in counts]
-    cfg = Config("Sudoku", "", "t", seed, False, intro_page, solutions, Options(), sections)
+    cfg = Config("Sudoku", "", "t", seed, False, intro_page, solutions, options, sections)
     pick = Picked(Record("h", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
     pages, _ = build_pages(cfg, [(s, [pick] * s.count) for s in sections], marked=marked,
                            activities=activities)
@@ -311,25 +312,40 @@ def _decorated(counts, seed=1, **kwargs):
 
 
 def test_decoration_draws_every_symbol_and_style(tmp_path):
-    assert set(MAIN + CHAPTER + PERSONAL) == set(SYMBOLS)
+    assert set(MAIN + OTHERS) == set(SYMBOLS)
     pages = _decorated([120])
     names = [item.name for page in pages for item in page.decoration if isinstance(item, Symbol)]
     assert set(names) == set(SYMBOLS)
-    assert min(names.count(n) for n in MAIN) > max(names.count(n) for n in CHAPTER + PERSONAL)
+    crosses, hearts, brass = (sum(n in kind for n in names) for kind in (CROSSES, ("heart", "heart and cross"), BRASS))
+    assert crosses > hearts > brass
     layout.render_reading(pages, tmp_path / "a.pdf", "")
     layout.render_booklet(pages, tmp_path / "b.pdf", "")
 
 
 @pytest.mark.parametrize("seed", range(5))
-def test_symbols_keep_clear_of_the_puzzles_and_each_other(seed):
-    for number, page in enumerate(_decorated([21, 40], seed), start=1):
-        symbols = [item for item in page.decoration if isinstance(item, Symbol)]
-        for k, s in enumerate(symbols):
+@pytest.mark.parametrize("stagger", [True, False])
+def test_two_symbols_beside_the_middle_of_a_puzzle_on_the_side_with_more_room(seed, stagger):
+    for number, page in enumerate(_decorated([21, 40], seed, options=Options(stagger=stagger)), start=1):
+        if not isinstance(page, PuzzlePage):
+            continue
+        a, b = symbols = [item for item in page.decoration if isinstance(item, Symbol)]
+        assert (a.name in MAIN) != (b.name in MAIN)
+        assert a.y - a.size / 2 >= b.y + b.size / 2  # apart, the first one higher
+        grids = page.grids(number)
+        heights = (0.5, 0.5) if len(grids) == 2 else (0.75, 0.25)
+        for s, height, (x, y, side) in zip(symbols, heights, grids if len(grids) == 2 else grids * 2):
             r = s.size / 2
-            assert r < s.x < layout.PAGE_W - r and r < s.y < layout.PAGE_H - r
-            if isinstance(page, PuzzlePage):
-                assert not any(x0 - r < s.x < x1 + r and y0 - r < s.y < y1 + r for x0, y0, x1, y1 in page.taken(number))
-            assert all(math.dist((s.x, s.y), (o.x, o.y)) > r + o.size / 2 for o in symbols[:k])
+            assert s.y == pytest.approx(y + side * height)
+            left = x > layout.PAGE_W - x - side
+            assert r < s.x < x - r if left else x + side + r < s.x < layout.PAGE_W - r
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_decoration_lines_stay_off_the_fold(seed):
+    for page in _decorated([40], seed):
+        for item in page.decoration:
+            if isinstance(item, Lines):
+                assert all(4 * mm < x < layout.PAGE_W - 4 * mm for line in item.lines for x, _ in line)
 
 
 def test_decoration_depends_only_on_seed():
@@ -339,6 +355,18 @@ def test_decoration_depends_only_on_seed():
     assert look(1) == look(1) != look(2)
     pages = _decorated([20], solutions=True, activities=[Activity()])
     assert not any(p.decoration for p in pages if isinstance(p, (ActivityPage, SolutionsPage)))
+
+
+@pytest.mark.parametrize("style", sorted(set(STYLES), key=lambda s: s.__name__))
+def test_decoration_lines_pass_the_roomy_sides_without_sharp_corners(style, monkeypatch):
+    monkeypatch.setattr("sudoku_book.decoration._curl", lambda rng, line: [line])  # curls are meant to be tight
+    rng = random.Random(1)
+    for route in ROUTES * 10:
+        lines = _flow(rng, style, route, turn=rng.random() < 0.5).lines
+        assert min(map(_tightest, lines)) >= BEND
+        for x, y in (point for line in lines for point in line):
+            if not 0.35 < y / layout.PAGE_H < 0.62:  # beside a puzzle: left of the upper one, right of the lower one
+                assert (x < layout.PAGE_W / 2) == (y > layout.PAGE_H / 2)
 
 
 @pytest.mark.parametrize("line,expected", [("", False), ("decoration = true\n", True)])
