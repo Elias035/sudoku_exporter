@@ -7,8 +7,10 @@ imposed A4 booklet.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
 
 from reportlab import rl_config
 from reportlab.lib.pagesizes import A4, landscape
@@ -55,9 +57,12 @@ class Options:
     stagger: bool = False  # top puzzle shifted right, bottom one left
 
 
+HEADER_H = 13  # from the top margin to the line under the header
+
+
 # ---- helpers ----------------------------------------------------------------
 
-def _content_box(number: int) -> tuple[float, float, float, float]:
+def content_box(number: int) -> tuple[float, float, float, float]:
     """(x0, y0, x1, y1) of the area inside the margins of page `number`."""
     recto = number % 2 == 1  # odd pages are on the right, fold on their left
     left = MARGIN_INNER if recto else MARGIN_OUTER
@@ -66,7 +71,7 @@ def _content_box(number: int) -> tuple[float, float, float, float]:
 
 
 def _page_number(c: Canvas, number: int) -> None:
-    x0, _, x1, _ = _content_box(number)
+    x0, _, x1, _ = content_box(number)
     c.setFont(FONT, 9)
     c.setFillColorRGB(*GREY)
     y = MARGIN_BOTTOM / 2 - 1
@@ -78,20 +83,22 @@ def _page_number(c: Canvas, number: int) -> None:
 
 def _header(c: Canvas, number: int, text: str) -> float:
     """Draw a running header; return the y just below it."""
-    x0, _, x1, y1 = _content_box(number)
+    x0, _, x1, y1 = content_box(number)
     c.setFont(FONT_BOLD, 9)
     c.setFillColorRGB(*GREY)
     c.drawCentredString((x0 + x1) / 2, y1 - 9, text.upper())
     c.setStrokeColorRGB(*LIGHT)
     c.setLineWidth(0.5)
-    c.line(x0, y1 - 13, x1, y1 - 13)
-    return y1 - 13
+    c.line(x0, y1 - HEADER_H, x1, y1 - HEADER_H)
+    return y1 - HEADER_H
 
 
 def draw_grid(c: Canvas, x: float, y: float, size: float, givens: str,
               solution: str | None = None, bold_givens: bool = True) -> None:
     """Draw a sudoku grid with its lower-left corner at (x, y)."""
     cell = size / 9
+    c.setFillGray(1)  # hides any decoration behind it
+    c.rect(x, y, size, size, stroke=0, fill=1)
     c.setStrokeColorRGB(*INK)
     thin, thick = max(0.35, size / 400), max(1.0, size / 130)
     for k in range(10):
@@ -150,8 +157,13 @@ def _pair_slots(center: float, top: float, size: float, label_h: float, gap: flo
 
 # ---- pages -------------------------------------------------------------------
 
+class Decoration(Protocol):
+    def draw(self, c: Canvas) -> None: ...
+
+
 class Page:
     numbered = True
+    decoration: Sequence[Decoration] = ()  # drawn first, so behind everything else
 
     def draw(self, c: Canvas, number: int) -> None:  # pragma: no cover - interface
         raise NotImplementedError
@@ -172,7 +184,7 @@ class TitlePage(Page):
         self.unmarked = unmarked  # built without --mark-used: say so on the page
 
     def draw(self, c, number):
-        x0, y0, x1, y1 = _content_box(number)
+        x0, y0, x1, y1 = content_box(number)
         cx = (x0 + x1) / 2
         c.setFillColorRGB(*INK)
         c.setFont(FONT_BOLD, 34)
@@ -204,7 +216,7 @@ class IntroPage(Page):
         self.contents, self.show_rating = contents, show_rating
 
     def draw(self, c, number):
-        x0, y0, x1, y1 = _content_box(number)
+        x0, y0, x1, y1 = content_box(number)
         y = y1 - 6 * mm
         c.setFillColorRGB(*INK)
         c.setFont(FONT_BOLD, 15)
@@ -266,7 +278,7 @@ class ActivityPage(Page):
         self.activity = activity
 
     def draw(self, c, number):
-        x0, y0, x1, y1 = _content_box(number)
+        x0, y0, x1, y1 = content_box(number)
         self.activity.draw(c, x0, y0, x1 - x0, y1 - y0)
 
 
@@ -289,15 +301,34 @@ class PuzzlePage(Page):
             right.append(p.technique)
         return f"#{p.number}", " · ".join(right)
 
+    LABEL_H = 6 * mm
+
+    def _slots(self, number: int) -> tuple[float, list[tuple[float, float]]]:
+        """Size of the grids, and the lower-left corners of the upper and the lower one."""
+        x0, y0, x1, y1 = content_box(number)
+        gap, top = 7 * mm, y1 - HEADER_H - 3 * mm
+        size = min((top - y0 - 2 * self.LABEL_H - gap) / 2, x1 - x0)
+        return size, _pair_slots((x0 + x1) / 2, top, size, self.LABEL_H, gap, self.options.stagger)
+
+    def taken(self, number: int) -> list[tuple[float, float, float, float]]:
+        """(x0, y0, x1, y1) of each area in use, where no decoration may go."""
+        x0, _, x1, y1 = content_box(number)
+        size, slots = self._slots(number)
+        used = [(x, y, x + size, y + size + self.LABEL_H) for x, y in slots[:len(self.puzzles)]]
+        if self.filler:
+            used.append((x0, slots[1][1], x1, slots[1][1] + size))
+        return [*used, (x0, y1 - HEADER_H, x1, y1), (x0, 0, x1, MARGIN_BOTTOM)]  # header and page number
+
     def draw(self, c, number):
-        x0, y0, x1, y1 = _content_box(number)
-        top = _header(c, number, self.section)
-        label_h, gap = 6 * mm, 7 * mm
-        avail_h = top - y0 - 2 * label_h - gap - 3 * mm
-        size = min(avail_h / 2, x1 - x0)
-        slots = _pair_slots((x0 + x1) / 2, top - 3 * mm, size, label_h, gap, self.options.stagger)
+        x0, _, x1, _ = content_box(number)
+        _header(c, number, self.section)
+        size, slots = self._slots(number)
         for p, (x, y) in zip(self.puzzles, slots):
             left, right = self.label(p)
+            c.setFillGray(1)  # hides any decoration behind the text
+            for text, font, at in ((left, FONT_BOLD, x), (right, FONT, x + size)):
+                w = c.stringWidth(text, font, 11) + 2
+                c.rect(at if at == x else at - w, y + size, w, self.LABEL_H, stroke=0, fill=1)
             c.setFillColorRGB(*INK)
             c.setFont(FONT_BOLD, 11)
             c.drawString(x, y + size + 1.6 * mm, left)
@@ -318,7 +349,7 @@ class SolutionsPage(Page):
         self.puzzle_pages, self.heading = puzzle_pages, heading
 
     def draw(self, c, number):
-        x0, y0, x1, y1 = _content_box(number)
+        x0, y0, x1, y1 = content_box(number)
         top = _header(c, number, self.heading) - 2 * mm
         label_h, gap, row_gap = 4.5 * mm, 3 * mm, 5 * mm
         quarter_w, quarter_h = (x1 - x0) / 2, (top - y0 - row_gap) / 2
@@ -358,6 +389,8 @@ class SolutionsPage(Page):
 def _draw_page(c: Canvas, page: Page, number: int, x_offset: float) -> None:
     c.saveState()
     c.translate(x_offset, 0)
+    for item in page.decoration:
+        item.draw(c)
     page.draw(c, number)
     if page.numbered:
         _page_number(c, number)
@@ -370,7 +403,7 @@ def render_reading(pages: list[Page], path: Path, title: str) -> None:
     for n, page in enumerate(pages, start=1):
         _draw_page(c, page, n, 0)
         if n == 1:  # at the bottom, clear of the draft warning at the top
-            x0, y0, x1, _ = _content_box(n)
+            x0, y0, x1, _ = content_box(n)
             _warning_box(c, x0, x1, y0 + WARNING_H, "PREVIEW: NOT FOR PRINTING",
                          "This file won't come out as an A5 booklet. Print the print_ PDF instead.")
         c.showPage()

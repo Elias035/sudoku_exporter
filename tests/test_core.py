@@ -1,13 +1,15 @@
+import math
 import random
 
 import pytest
 from PIL import Image, ImageDraw
 
-from sudoku_book import cli, colouring
+from sudoku_book import cli, colouring, layout
 from sudoku_book.activities import load_activities
 from sudoku_book.bank import Record
 from sudoku_book.book import (Config, Picked, Section, build_pages, load_config,
                               puzzles_to_fill, spare_pages)
+from sudoku_book.decoration import CHAPTER, MAIN, PERSONAL, SYMBOLS, Symbol, decorate
 from sudoku_book.grader import grade, technique_level
 from sudoku_book.imposition import booklet_sides, padded_count
 from sudoku_book.layout import (Activity, ActivityPage, BlankPage, IntroPage, Options, PuzzlePage,
@@ -300,6 +302,50 @@ def test_contents_and_solutions_with_activities(seed):
     starts = [start for _, _, start in pages[1].contents]
     assert [pages[n - 1].puzzles[0].number for n in starts[:3]] == [1, 6, 14]
     assert pages[starts[3] - 1] is solutions[0]
+
+
+def _decorated(counts, seed=1, **kwargs):
+    pages = _book(counts, seed=seed, **kwargs)[1]
+    decorate(pages, seed)
+    return pages
+
+
+def test_decoration_draws_every_symbol_and_style(tmp_path):
+    assert set(MAIN + CHAPTER + PERSONAL) == set(SYMBOLS)
+    pages = _decorated([120])
+    names = [item.name for page in pages for item in page.decoration if isinstance(item, Symbol)]
+    assert set(names) == set(SYMBOLS)
+    assert min(names.count(n) for n in MAIN) > max(names.count(n) for n in CHAPTER + PERSONAL)
+    layout.render_reading(pages, tmp_path / "a.pdf", "")
+    layout.render_booklet(pages, tmp_path / "b.pdf", "")
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_symbols_keep_clear_of_the_puzzles_and_each_other(seed):
+    for number, page in enumerate(_decorated([21, 40], seed), start=1):
+        symbols = [item for item in page.decoration if isinstance(item, Symbol)]
+        for k, s in enumerate(symbols):
+            r = s.size / 2
+            assert r < s.x < layout.PAGE_W - r and r < s.y < layout.PAGE_H - r
+            if isinstance(page, PuzzlePage):
+                assert not any(x0 - r < s.x < x1 + r and y0 - r < s.y < y1 + r for x0, y0, x1, y1 in page.taken(number))
+            assert all(math.dist((s.x, s.y), (o.x, o.y)) > r + o.size / 2 for o in symbols[:k])
+
+
+def test_decoration_depends_only_on_seed():
+    def look(seed):
+        return [page.decoration for page in _decorated([20], seed)]
+
+    assert look(1) == look(1) != look(2)
+    pages = _decorated([20], solutions=True, activities=[Activity()])
+    assert not any(p.decoration for p in pages if isinstance(p, (ActivityPage, SolutionsPage)))
+
+
+@pytest.mark.parametrize("line,expected", [("", False), ("decoration = true\n", True)])
+def test_decoration_is_off_by_default(line, expected, tmp_path):
+    path = tmp_path / "t.toml"
+    path.write_text(line + "[[section]]\nrating = [1.2, 1.2]\ncount = 2\n")
+    assert load_config(path).decoration is expected
 
 
 def _image(path, size=(300, 200), box=(50, 50, 249, 149)):

@@ -13,6 +13,7 @@ solutions = false           # solution grids at the back
 show_rating = true          # "SE 2.1" next to each puzzle
 show_technique = false      # hardest technique next to each puzzle (a spoiler hint)
 stagger = false             # stagger each page's pair: top grid right, bottom grid left
+decoration = false          # light grey lines and symbols around the puzzles, mostly from 1 Corinthians 13
 
 # Each section starts on a new page; 2 puzzles per page, so even counts fill pages.
 # Optional per section: name, printed on its pages.

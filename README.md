@@ -8,7 +8,7 @@ Makes print-ready sudoku booklets from the
   plus a built-in technique grader (singles → pointing/claiming → subsets → X-Wing/Swordfish → XY/XYZ-Wing).
 - A4 sheets folded in half into an A5 booklet, 2 puzzles per page, sections grouped by level.
 - Cover page, optional rules and contents page on its back, numbered puzzles with labels, optional solutions,
-  page numbers, and a blank back cover.
+  page numbers, and a back cover without text.
 - Optional colouring images, mixed in at random places among the puzzles.
 - Pages are arranged in saddle-stitch order: print, fold, staple.
 - `used.txt` records printed puzzles and colouring images, so later volumes never repeat them. It is git-ignored: each user keeps their own.
@@ -72,6 +72,7 @@ git-ignored, so keep a copy of the config for each volume you print if you want 
 | `solutions` | solution grids at the back, each puzzle page scaled down to a quarter page (default `false`) |
 | `show_rating`, `show_technique` | what is printed next to each puzzle |
 | `stagger` | stagger each page's pair, top grid to the right and bottom grid to the left, 1 square apart; solutions follow |
+| `decoration` | light grey lines, and symbols mostly from 1 Corinthians 13, around the puzzles (default `false`, see below) |
 | `[[section]]` `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
 | `name` | optional section name, printed on its pages |
 | `max_technique` / `min_technique` | optional filter by the grader's hardest technique |
@@ -128,6 +129,24 @@ files = ["nature/medium/lion", "biblical/story_engraved/shepherds"]
 - When too few unused images are left, `build` stops and says so. Add images, lower the `count`, or delete
   `image:` lines from `used.txt` to allow those images again.
 
+## Decoration
+
+With `decoration = true` every puzzle page gets its own mix of light grey lines and one to three small symbols around
+the puzzles. Kinds of lines, places, sizes and angles are random, but the same `seed` always gives the same pages.
+
+- **Lines:** silky ribbons, braids, water, gusts of wind and ripples.
+- **Symbols from 1 Corinthians 13:** cross, anchor, heart, heart with cross, and one that joins all three stand for
+  faith, hope and love (v. 13). They come more often and are larger and darker. The others are brass instruments
+  (v. 1), scroll, key and mountain (v. 2), bread (v. 3), dove (v. 4), candle (v. 6), shield and sprout (v. 7), and
+  mirror (v. 12).
+- **Personal symbols:** a rubber boot.
+
+The title page has the joined symbol and a ribbon. The contents page and blank pages, the back cover included, have only
+lines; colouring and solution pages stay plain.
+
+It is all thin grey lines, to save ink. Everything is in `sudoku_book/decoration.py`: to add a symbol, draw it in
+`SYMBOLS` and put its name in `MAIN`, `CHAPTER` or `PERSONAL`.
+
 ## Printing
 
 1. Print `out/print_<output>.pdf` on A4, **double-sided, flip on short edge**, at 100 % scale (not "fit to page").
@@ -156,6 +175,7 @@ Code lives in `sudoku_book/`:
 | `activities.py` | list of activities other than sudokus |
 | `colouring.py` | colouring images |
 | `layout.py` | page drawing |
+| `decoration.py` | lines and symbols around the puzzles |
 | `imposition.py` | booklet page order |
 | `book.py` | config and selection |
 | `cli.py` | command line |

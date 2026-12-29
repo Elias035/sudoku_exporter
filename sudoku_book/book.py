@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import bank
 from .activities import LOADERS
+from .decoration import decorate
 from .grader import LABEL, grade, technique_level
 from .imposition import padded_count
 from .layout import (
@@ -52,6 +53,7 @@ class Config:
     options: Options
     sections: list[Section]
     activities: dict[str, list[dict]] = field(default_factory=dict)  # config key -> its entries
+    decoration: bool = False
 
 
 def load_config(path: Path) -> Config:
@@ -86,6 +88,7 @@ def load_config(path: Path) -> Config:
         ),
         sections=sections,
         activities={key: raw[key] for key in LOADERS if key in raw},
+        decoration=raw.get("decoration", False),
     )
 
 
@@ -193,6 +196,8 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]], marked:
     # the outside back cover is always blank; any spare pages go just before it
     target = padded_count(len(pages) + 1)
     pages += [BlankPage() for _ in range(target - len(pages))]
+    if cfg.decoration:
+        decorate(pages, cfg.seed)
     return pages, all_puzzles
 
 
