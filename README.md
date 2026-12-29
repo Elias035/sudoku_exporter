@@ -106,7 +106,7 @@ in one book:
 
 ```toml
 [[colouring_images]]
-files = ["medium/lion", "christian/angels"]
+files = ["medium/lion", "christian/shepherds"]
 ```
 
 - `build` picks the images, unless you list them, and their places at random. The same `seed` always gives the

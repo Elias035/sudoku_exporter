@@ -20,6 +20,9 @@ each image came from and its licence.
 | `medium` | many small but colourable areas, some hatching | `hydrangea`, `goldfish` |
 | `detailed` | fine engraving, needs a full page | `swan`, `sea-turtle` |
 
+Images can also be grouped by subject, in a folder of any name. `christian/` holds Bible scenes and church
+subjects of every level; put finely engraved ones in `christian/detailed/`, so they never fill half a page.
+
 ## Where to look
 
 All on [Wikimedia Commons](https://commons.wikimedia.org). Licences differ from file to file within a category.
@@ -29,12 +32,14 @@ All on [Wikimedia Commons](https://commons.wikimedia.org). Licences differ from 
 | [Coloring pages](https://commons.wikimedia.org/wiki/Category:Coloring_pages) | US National Park Service animals and fossils (public domain, mostly landscape); old woodcuts from the "Coloring Book BCT, 2017" set |
 | [PD-ScottForesman](https://commons.wikimedia.org/wiki/Category:PD-ScottForesman) | thousands of public-domain textbook drawings, named `<Subject> (PSF).png`; the best source for `medium` |
 | [Line art of flowers](https://commons.wikimedia.org/wiki/Category:Line_art_of_flowers), [mammals](https://commons.wikimedia.org/wiki/Category:Line_art_of_mammals), [birds](https://commons.wikimedia.org/wiki/Category:Line_art_of_birds), [fish](https://commons.wikimedia.org/wiki/Category:Line_art_of_fish), [insects](https://commons.wikimedia.org/wiki/Category:Line_art_of_insects), [plants](https://commons.wikimedia.org/wiki/Category:Line_art_of_plants) | the same kind of drawings by subject, mixed with scans of old books |
+| [The Old Old Story](https://commons.wikimedia.org/wiki/Category:The_Old_Old_Story) | outline scenes from the Bible and daily life, 1866, about 740 px wide; for `christian` |
 
-Good leftovers, already looked at but not used:
+For `christian/`, search the PD-ScottForesman category for church words such as Pulpit, Vestment or Cathedral.
+Look closely at church ornament: both Font drawings there have a sun-like wheel. The 1860 Bible engravings by
+Schnorr von Carolsfeld are free too, but nearly all are too dark to colour.
 
-- **medium**, `(PSF).png`: Amaryllis 1, Azalea, Daffodil, Dandelion, Forget-Me-Not, Gladiolus, Hollyhock,
-  Morning Glory, Sunflower, White clover, Flying Fish, Snail, Tapir, Swallow, Pelican, Accordion
-- **detailed**, `(PSF).png`: Dodo, Lobster, Rhinoceros, Hippopotamus, Walrus, Owl, Crab, Dragonfly
+Good leftovers, already looked at but not used: Amaryllis 1, Azalea, Dandelion, Gladiolus, Hollyhock and Flying Fish
+(`medium`, `<name> (PSF).png`).
 
 Good-looking but not free enough: the fox, chameleon, puppy and elephant colouring pages are CC BY-SA.
 
@@ -75,7 +80,8 @@ What to know about the site:
 - **Error 429** means too many requests, or an image size that isn't allowed. Wait 10-15 seconds, then leave at
   least 1 second between downloads. Never download in parallel.
 - **Image sizes:** request only the standard widths 500, 960, 1280 or 1920 px
-  ([full list](https://w.wiki/GHai)). `iiurlwidth` takes care of this. Many full-size originals in a row are refused.
+  ([full list](https://w.wiki/GHai)). `iiurlwidth` takes care of this. Full-size originals, the only
+  way to get images under 960 px in full, are refused after a few in a row: leave about 40 seconds between them.
 - **Text search** (`list=search`) is often overloaded and gives `cirrussearch-too-busy-error` or no results.
   Listing categories is reliable.
 - **User-Agent:** the site wants one. Use a generic name without personal details.
@@ -88,6 +94,6 @@ What to know about the site:
 2. Crop off frames, captions, logos and signatures. National Park Service sheets often have a second,
    already cropped file in the same category.
 3. Look at every finished image up close for leftover text and for symbols.
-4. Save it as PNG in `colouring/<level>/` under a short name, and add a line to `colouring/SOURCES.md`.
+4. Save it as PNG in `colouring/<folder>/` under a short name, and add a line to `colouring/SOURCES.md`.
 
 `build` converts to greyscale, puts transparent images on white and trims white borders, so those need no work.
