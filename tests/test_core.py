@@ -142,6 +142,14 @@ def test_page_order(count, intro_page, solutions):
     assert any(isinstance(p, SolutionsPage) for p in pages) == solutions
 
 
+def test_solutions_mirror_puzzle_pages():
+    _, pages = _book([3, 5, 7], solutions=True)
+    puzzle_pages = [p for p in pages if isinstance(p, PuzzlePage)]
+    solutions = [p for p in pages if isinstance(p, SolutionsPage)]
+    assert [len(p.puzzle_pages) for p in solutions] == [4, 4, 1]
+    assert [q for p in solutions for q in p.puzzle_pages] == puzzle_pages
+
+
 def test_puzzles_fill_to_inside_back_cover():
     # title + 6 puzzle pages + back cover = 8: no spare pages
     pages = _pages(12, intro_page=False)

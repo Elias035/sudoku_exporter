@@ -120,6 +120,15 @@ def draw_grid(c: Canvas, x: float, y: float, size: float, givens: str,
         c.drawCentredString(cx, cy, digit)
 
 
+def _pair_slots(center: float, top: float, size: float, label_h: float, gap: float,
+                stagger: bool) -> list[tuple[float, float]]:
+    """Lower-left corners of two grids stacked below `top`, each with a label above it."""
+    # stagger: grids end up STAGGER_WIDTH small squares apart
+    shift = STAGGER_WIDTH * size / 9 / 2 if stagger else 0
+    x, y = center - size / 2, top - label_h - size
+    return [(x + shift, y), (x - shift, y - gap - label_h - size)]
+
+
 # ---- pages -------------------------------------------------------------------
 
 class Page:
@@ -252,54 +261,60 @@ class PuzzlePage(Page):
         label_h, gap = 6 * mm, 7 * mm
         avail_h = top - y0 - 2 * label_h - gap - 3 * mm
         size = min(avail_h / 2, x1 - x0)
-        cx = (x0 + x1) / 2 - size / 2
-        # stagger: grids end up STAGGER_WIDTH small squares apart
-        shift = STAGGER_WIDTH * size / 9 / 2 if self.options.stagger else 0
-        y = top - 3 * mm
-        for k, p in enumerate(self.puzzles):
-            x = cx + (shift if k == 0 else -shift)
-            y -= label_h
+        slots = _pair_slots((x0 + x1) / 2, top - 3 * mm, size, label_h, gap, self.options.stagger)
+        for p, (x, y) in zip(self.puzzles, slots):
             left, right = self.label(p)
             c.setFillColorRGB(*INK)
             c.setFont(FONT_BOLD, 11)
-            c.drawString(x, y + 1.6 * mm, left)
+            c.drawString(x, y + size + 1.6 * mm, left)
             c.setFont(FONT, 8.5)
             c.setFillColorRGB(*GREY)
-            c.drawRightString(x + size, y + 1.6 * mm, right)
-            y -= size
+            c.drawRightString(x + size, y + size + 1.6 * mm, right)
             draw_grid(c, x, y, size, p.givens)
-            y -= gap
 
 
 class SolutionsPage(Page):
-    """Up to 8 small solution grids in a 2 x 4 layout."""
+    """Four puzzle pages solved, each scaled down to a quarter page."""
 
-    PER_PAGE = 8
+    PUZZLE_PAGES = 4
 
-    def __init__(self, puzzles: list[BookPuzzle], heading: str):
-        self.puzzles, self.heading = puzzles, heading
+    def __init__(self, puzzle_pages: list[PuzzlePage], heading: str):
+        self.puzzle_pages, self.heading = puzzle_pages, heading
 
     def draw(self, c, number):
         x0, y0, x1, y1 = _content_box(number)
-        top = _header(c, number, self.heading)
-        cols, rows = 2, 4
-        label_h = 4.5 * mm
-        col_gap = 8 * mm
-        cell_h = (top - 2 * mm - y0) / rows
-        size = min(cell_h - label_h - 3 * mm, (x1 - x0 - col_gap) / cols)
-        total_w = cols * size + (cols - 1) * col_gap
-        gx = (x0 + x1) / 2 - total_w / 2
-        for k, p in enumerate(self.puzzles):
-            r, col = divmod(k, cols)
-            x = gx + col * (size + col_gap)
-            y = top - 2 * mm - r * cell_h - label_h
-            c.setFont(FONT_BOLD, 8.5)
-            c.setFillColorRGB(*INK)
-            c.drawString(x, y + 1.2 * mm, f"#{p.number}")
-            c.setFont(FONT, 7)
-            c.setFillColorRGB(*GREY)
-            c.drawRightString(x + size, y + 1.2 * mm, p.section)
-            draw_grid(c, x, y - size, size, p.givens, p.solution)
+        top = _header(c, number, self.heading) - 2 * mm
+        label_h, gap, row_gap = 4.5 * mm, 3 * mm, 5 * mm
+        quarter_w, quarter_h = (x1 - x0) / 2, (top - y0 - row_gap) / 2
+        size = (quarter_h - 2 * label_h - gap) / 2
+        self._draw_separators(c, x0, x1, top, quarter_h, row_gap)
+        for k, page in enumerate(self.puzzle_pages):
+            row, col = divmod(k, 2)
+            slots = _pair_slots(x0 + (col + 0.5) * quarter_w, top - row * (quarter_h + row_gap),
+                                size, label_h, gap, page.options.stagger)
+            for p, (x, y) in zip(page.puzzles, slots):
+                c.setFont(FONT_BOLD, 8.5)
+                c.setFillColorRGB(*INK)
+                c.drawString(x, y + size + 1.2 * mm, f"#{p.number}")
+                c.setFont(FONT, 7)
+                c.setFillColorRGB(*GREY)
+                c.drawRightString(x + size, y + size + 1.2 * mm, p.section)
+                draw_grid(c, x, y, size, p.givens, p.solution)
+
+    def _draw_separators(self, c, x0, x1, top, quarter_h, row_gap):
+        """Light dashed lines between the quarters that are in use."""
+        count = len(self.puzzle_pages)
+        c.saveState()
+        c.setStrokeColorRGB(*LIGHT)
+        c.setLineWidth(0.5)
+        c.setDash(3, 3)
+        if count > 1:
+            bottom = top - quarter_h - (row_gap + quarter_h if count > 2 else 0)
+            c.line((x0 + x1) / 2, top, (x0 + x1) / 2, bottom)
+        if count > 2:
+            y = top - quarter_h - row_gap / 2
+            c.line(x0, y, x1, y)
+        c.restoreState()
 
 
 # ---- rendering ------------------------------------------------------------------

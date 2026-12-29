@@ -151,9 +151,8 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]],
     if cfg.solutions:
         sol_start = first_page + len(body)
         contents.append(("Solutions", "", sol_start))
-        per = SolutionsPage.PER_PAGE
-        for k in range(0, len(all_puzzles), per):
-            body.append(SolutionsPage(all_puzzles[k:k + per], "Solutions"))
+        per = SolutionsPage.PUZZLE_PAGES
+        body += [SolutionsPage(body[k:k + per], "Solutions") for k in range(0, len(body), per)]
 
     title = TitlePage(cfg.title, cfg.subtitle, [(s.name, s.count) for s, _ in chosen], unmarked=not marked)
     pages: list[Page] = [title]
@@ -181,14 +180,14 @@ def puzzles_to_fill(cfg: Config, spare: int) -> tuple[int, int]:
 
     Assumes sections with an odd count, whose last page is half empty, are filled first.
     """
-    total = sum(s.count for s in cfg.sections)
+    puzzle_pages = sum(ceil(s.count / 2) for s in cfg.sections)
     odd = sum(s.count % 2 for s in cfg.sections)
 
     def added_pages(n: int) -> int:
         pages = max(0, n - odd + 1) // 2
         if cfg.solutions:
-            per = SolutionsPage.PER_PAGE
-            pages += ceil((total + n) / per) - ceil(total / per)
+            per = SolutionsPage.PUZZLE_PAGES
+            pages += ceil((puzzle_pages + pages) / per) - ceil(puzzle_pages / per)
         return pages
 
     n = 0
