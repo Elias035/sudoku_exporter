@@ -90,9 +90,13 @@ Put black-and-white PNG or JPG line art in these folders. They are git-ignored, 
 | `colouring/simple/` | young children: bold outlines, large areas |
 | `colouring/medium/` | older children and relaxed adults: many small but colourable areas |
 | `colouring/detailed/` | adults: fine line art |
-| `colouring/biblical/` | Bible scenes and church subjects, mostly simple to medium |
+| `colouring/biblical/` | Bible scenes not tied to any one church, medium |
+| `colouring/biblical/simple/` | the same in a simpler cartoon style, for children |
+| `colouring/biblical/church/` | churches, clergy, saints and church objects, of every level |
 
 You can add folders of your own, for any subject: `folder` takes the name of any folder in `colouring/`.
+A subfolder is chosen separately: `folder = "biblical"` leaves out the images in `biblical/church`. Only a subfolder
+called `detailed` counts as part of its folder.
 Then ask for images in the config, with one entry per folder:
 
 ```toml
@@ -112,7 +116,7 @@ files = ["medium/lion", "biblical/shepherds"]
 - `build` picks the images, unless you list them, and their places at random. The same `seed` always gives the
   same ones.
 - When a section has an odd `count`, an image wider than it is tall fills the empty half page. Tall
-  images, any left over, and those in a folder called `detailed` (such as `colouring/biblical/detailed/`)
+  images, any left over, and those in a folder called `detailed` (such as `colouring/biblical/church/detailed/`)
   get a page of their own.
 - `--mark-used` records the images in `used.txt`, so later volumes skip them, except images
   you list in `files`: those are always used. An image is recognised by its

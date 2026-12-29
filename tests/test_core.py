@@ -330,11 +330,22 @@ def test_which_images_fit_half_a_page(folder, box, fits, tmp_path):
     assert colouring.ColouringImage(path).fits_half == fits
 
 
-def test_any_folder_can_be_chosen_with_its_subfolders(tmp_path):
+def test_any_folder_can_be_chosen_with_its_detailed_images(tmp_path):
     _image(tmp_path / "colouring" / "biblical" / "a.png")
     _image(tmp_path / "colouring" / "biblical" / "detailed" / "b.png", box=(0, 0, 90, 90))
-    found = colouring.load([{"folder": "biblical", "count": 2}], random.Random(1), tmp_path, set())
-    assert {a.path.name for a in found} == {"a.png", "b.png"}
+    _image(tmp_path / "colouring" / "biblical" / "church" / "c.png", box=(0, 0, 80, 80))
+    _image(tmp_path / "colouring" / "biblical" / "church" / "detailed" / "d.png", box=(0, 0, 70, 70))
+
+    def names(folder, count=2):
+        found = colouring.load([{"folder": folder, "count": count}], random.Random(1), tmp_path, set())
+        return {a.path.name for a in found}
+
+    assert names("biblical") == {"a.png", "b.png"}  # not those of other subfolders
+    assert names("biblical/church") == {"c.png", "d.png"}
+    with pytest.raises(ValueError, match="has 2"):
+        names("biblical", 3)
+    with pytest.raises(ValueError, match="folders in .* are: biblical, biblical/church$"):
+        names("biblical/detailed")
 
 
 def test_colouring_images_are_picked_by_seed_without_repeats(tmp_path):

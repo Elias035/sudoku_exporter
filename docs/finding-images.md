@@ -20,12 +20,22 @@ each image came from and its licence.
 | `medium` | many small but colourable areas, some hatching | `hydrangea`, `goldfish` |
 | `detailed` | fine engraving, needs a full page | `swan`, `sea-turtle` |
 
-Images can also be grouped by subject, in a folder of any name. `biblical/` holds Bible scenes and church
-subjects of every level; put finely engraved ones in `biblical/detailed/`, so they never fill half a page.
+Images can also be grouped by subject, in a folder of any name. `biblical/` holds only Bible scenes
+and the like that aren't tied to any one church, and `biblical/simple/` the simpler, cartoon-like ones. Anything
+clearly Catholic, Orthodox, Anglican and so on goes in `biblical/church/`: buildings, clergy, choirs, saints, church
+objects. Put finely engraved images in a `detailed` subfolder, such as `biblical/church/detailed/`, so they never
+fill half a page.
 
 ## Where to look
 
-All on [Wikimedia Commons](https://commons.wikimedia.org). Licences differ from file to file within a category.
+**Bible scenes:** [CommonToAll.com](https://www.commontoall.com/all-bible-illustrations) has over 400 line drawings
+of Bible stories, all CC0, mostly landscape and with few symbols to worry about. About 60 are in the collection. The
+"12 Stories" set is realistic and suits `biblical/`; the others are cartoons for `biblical/simple/`. The page shows
+small versions: replace `-640w` in an image's address with `-1920w` for the print size. Skip scenes with crescent
+moons, pyramids, altars or the snake on a pole.
+
+**Everything else:** [Wikimedia Commons](https://commons.wikimedia.org). Licences differ from file to file within a
+category.
 
 | category | contents |
 |---|---|
@@ -34,7 +44,7 @@ All on [Wikimedia Commons](https://commons.wikimedia.org). Licences differ from 
 | [Line art of flowers](https://commons.wikimedia.org/wiki/Category:Line_art_of_flowers), [mammals](https://commons.wikimedia.org/wiki/Category:Line_art_of_mammals), [birds](https://commons.wikimedia.org/wiki/Category:Line_art_of_birds), [fish](https://commons.wikimedia.org/wiki/Category:Line_art_of_fish), [insects](https://commons.wikimedia.org/wiki/Category:Line_art_of_insects), [plants](https://commons.wikimedia.org/wiki/Category:Line_art_of_plants) | the same kind of drawings by subject, mixed with scans of old books |
 | [The Old Old Story](https://commons.wikimedia.org/wiki/Category:The_Old_Old_Story) | outline scenes from the Bible and daily life, 1866, about 740 px wide; for `biblical` |
 
-For `biblical/`, search the PD-ScottForesman category for church words such as Pulpit, Vestment or Cathedral.
+For `biblical/church/`, search the PD-ScottForesman category for church words such as Pulpit, Vestment or Cathedral.
 Look closely at church ornament: both Font drawings there have a sun-like wheel. The 1860 Bible engravings by
 Schnorr von Carolsfeld are free too, but nearly all are too dark to colour.
 

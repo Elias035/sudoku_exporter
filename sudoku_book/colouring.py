@@ -74,7 +74,10 @@ def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) ->
         for name in entry.get("files", []):
             path = _named(name, root)
             chosen[_image_id(path)] = path
-    folders = {p.name: p for p in sorted((root / FOLDER).glob("*")) if p.is_dir()}
+    # a folder's own "detailed" subfolder belongs to it; any other subfolder is chosen separately
+    top = root / FOLDER
+    folders = {p.relative_to(top).as_posix(): p for p in sorted(top.rglob("*"))
+               if p.is_dir() and (p.name != FINE or p.parent == top)}
     counts: collections.Counter[str] = collections.Counter()
     for entry in entries:
         if "files" in entry:
@@ -82,12 +85,13 @@ def load(entries: list[dict], rng: random.Random, root: Path, skip: set[str]) ->
         name = entry["folder"]
         if name not in folders:
             raise ValueError(f"colouring_images: folder is {name!r}, but the folders in "
-                             f"{root / FOLDER} are: {', '.join(folders) or 'none'}")
+                             f"{top} are: {', '.join(folders) or 'none'}")
         counts[name] += int(entry["count"])
     images: list[Activity] = [ColouringImage(p) for p in chosen.values()]
     for name, count in counts.items():
         folder = folders[name]
-        files = sorted(p for p in folder.rglob("*") if p.suffix.lower() in SUFFIXES and _image_id(p) not in chosen)
+        files = sorted(p for p in (*folder.glob("*"), *folder.glob(f"{FINE}/*"))
+                       if p.suffix.lower() in SUFFIXES and _image_id(p) not in chosen)
         unused = [p for p in files if _image_id(p) not in skip]
         if len(unused) < count:
             wanted = f"{count} {name} images wanted" + (" besides those in files" if chosen else "")
