@@ -9,13 +9,13 @@ from sudoku_book.activities import load_activities
 from sudoku_book.bank import Record
 from sudoku_book.book import (Config, Picked, Section, build_pages, load_config,
                               puzzles_to_fill, spare_pages)
-from sudoku_book.decoration import BEND, ROUTES, STYLES, Lines, Symbol, _flow, _tightest, decorate
+from sudoku_book.decoration import BEND, ROUTES, STYLES, Lines, Symbol, _extent, _flow, _tightest, decorate
 from sudoku_book.grader import grade, technique_level
 from sudoku_book.imposition import booklet_sides, padded_count
 from sudoku_book.layout import (Activity, ActivityPage, BlankPage, IntroPage, Options, PuzzlePage,
                                 SolutionsPage, TitlePage)
 from sudoku_book.solver import solve, to_string, unique_solution
-from sudoku_book.symbols import BRASS, CROSSES, MAIN, OTHERS, SYMBOLS
+from sudoku_book.symbols import BRASS, CROSSES, MAIN, OTHERS, SIZES, SYMBOLS
 
 # Classic example puzzle (needs only singles) and its solution.
 EASY = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
@@ -322,6 +322,17 @@ def test_decoration_draws_every_symbol_and_style(tmp_path):
     layout.render_booklet(pages, tmp_path / "b.pdf", "")
 
 
+def test_symbols_take_up_about_as_much_room_as_the_crucifix():
+    assert set(SIZES) == set(SYMBOLS)
+    drawn = {name: ((x1 - x0) * SIZES[name] / 100, (y1 - y0) * SIZES[name] / 100)  # in mm
+             for name in SYMBOLS for x0, y0, x1, y1 in [_extent(name)]}
+    wide, tall = drawn["wooden cross"]
+    for name, (w, h) in drawn.items():
+        assert w < wide + 3 and h < tall + 0.2, name
+        assert w > wide - 3 or h > tall - 7, name
+    assert all(abs(drawn[name][1] - tall) < 0.2 for name in CROSSES)
+
+
 @pytest.mark.parametrize("seed", range(5))
 @pytest.mark.parametrize("stagger", [True, False])
 def test_two_symbols_beside_the_middle_of_a_puzzle_on_the_side_with_more_room(seed, stagger):
@@ -330,11 +341,13 @@ def test_two_symbols_beside_the_middle_of_a_puzzle_on_the_side_with_more_room(se
             continue
         a, b = symbols = [item for item in page.decoration if isinstance(item, Symbol)]
         assert (a.name in MAIN) != (b.name in MAIN)
-        assert a.y - a.size / 2 >= b.y + b.size / 2  # apart, the first one higher
+        # half the width and height of what is drawn
+        half = [[(high - low) * s.size / 200 for low, high in zip(_extent(s.name)[:2], _extent(s.name)[2:])] for s in symbols]
+        assert a.y - half[0][1] >= b.y + half[1][1]  # apart, the first one higher
         grids = page.grids(number)
         heights = (0.5, 0.5) if len(grids) == 2 else (0.75, 0.25)
-        for s, height, (x, y, side) in zip(symbols, heights, grids if len(grids) == 2 else grids * 2):
-            r = s.size / 2
+        for s, (r, up), height, (x, y, side) in zip(symbols, half, heights, grids if len(grids) == 2 else grids * 2):
+            assert y <= s.y - up and s.y + up <= y + side
             assert s.y == pytest.approx(y + side * height)
             left = x > layout.PAGE_W - x - side
             assert r < s.x < x - r if left else x + side + r < s.x < layout.PAGE_W - r

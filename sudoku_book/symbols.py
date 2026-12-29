@@ -242,7 +242,7 @@ SYMBOLS: dict[str, list[tuple[str | list, str]]] = {
 }
 
 CROSSES = ["cross", "cross", "wooden cross", "shining cross"]
-MAIN = [*CROSSES, "anchor", "heart", "heart and cross", EMBLEM]  # verse 13: one on every page, larger and darker
+MAIN = [*CROSSES, "anchor", "heart", "heart and cross", EMBLEM]  # verse 13: one on every page, darker
 BRASS = ["herald trumpet", "trumpet", "trombone", "tuba"]  # verse 1
 SPROUTS = ["sprout", "seedling"]
 BOOTS = ["rubber boot", "herring in a boot"]  # just for fun
@@ -250,7 +250,12 @@ BIBLICAL = ["scroll", "key", "mountain", "bread and fish", "dove", "candle", "sh
             "lamb", "open Bible", "fish", "three crosses", "crown of thorns", "empty tomb", "boat", "lighthouse",
             "palm branch", "donkey", "basin and towel", "bread and cup"]
 OTHERS = [*BRASS, *SPROUTS, *BOOTS, *2 * BIBLICAL]  # each variant comes half as often as a symbol without any
-MAIN_SIZE, OTHER_SIZE = 23, 20  # in mm, of the whole square
-SIZES = {"dove": 27, "lamb": 23, "mountain": 23, "rubber boot": 26, "herring in a boot": 26, "wooden cross": 28,
-         "bread and fish": 25, "open Bible": 22, "three crosses": 24, "crown of thorns": 24, "empty tomb": 23, "boat": 23,
-         "lighthouse": 23, "palm branch": 25, "donkey": 25, "basin and towel": 23, "bread and cup": 23}
+# In mm, of the whole square. All symbols take up about as much room as the crucifix (24 x 33 mm), rather less than more.
+# Wide ones may be a little wider than it, up to the 27 mm that fit beside a puzzle.
+SIZES = {"cross": 35.6, "shining cross": 36.4, "wooden cross": 28,  # equally tall
+         "anchor": 29, "heart": 30, "heart and cross": 30, EMBLEM: 29,
+         "herald trumpet": 27.5, "trumpet": 28, "trombone": 28, "tuba": 30, "sprout": 32, "seedling": 31,
+         "rubber boot": 34, "herring in a boot": 34, "scroll": 27, "key": 35, "mountain": 27, "bread and fish": 25,
+         "dove": 27, "candle": 33, "shield": 29, "lamb": 28, "open Bible": 28, "fish": 27.5, "three crosses": 27,
+         "crown of thorns": 26.5, "empty tomb": 26, "boat": 27.5, "lighthouse": 26, "palm branch": 31, "donkey": 25,
+         "basin and towel": 29, "bread and cup": 28.5}

@@ -131,13 +131,13 @@ files = ["nature/medium/lion", "biblical/story_engraved/shepherds"]
 
 ## Decoration
 
-With `decoration = true` every puzzle page gets light grey lines flowing down the page and two small symbols, one beside
+With `decoration = true` every puzzle page gets light grey lines flowing down the page and two symbols, one beside
 the middle of each puzzle. Both keep to the side with more room. The symbols and the kind and shape of the lines are
 random, but the same `seed` always gives the same pages.
 
 - **Lines:** silky ribbons, veils, braids, gusts of wind with curls, and now and then water.
 - **Symbols from 1 Corinthians 13:** crosses, anchor, heart, heart with cross, and one that joins all three stand for
-  faith, hope and love (v. 13). One of these is on every page, a little larger and darker, and half of the time it is a
+  faith, hope and love (v. 13). One of these is on every page, a little darker, and half of the time it is a
   cross. Others are brass instruments (v. 1), scroll, key and mountain (v. 2), bread and fish (v. 3), dove (v. 4),
   candle (v. 6), and shield and sprouts (v. 7).
 - **Other biblical symbols:** lamb, open Bible, fish, boat, lighthouse, palm branch, Jesus on a donkey, basin and towel,
@@ -148,7 +148,7 @@ The title page has the joined symbol and a ribbon. The contents page and blank p
 lines; colouring and solution pages stay plain.
 
 It is all thin grey lines, to save ink. To add a symbol, draw it in `SYMBOLS` in `sudoku_book/symbols.py` and put its name
-in one of the lists below them. A name listed twice comes twice as often.
+in one of the lists below them and its size in `SIZES`. A name listed twice comes twice as often.
 
 ## Printing
 

@@ -16,7 +16,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen.canvas import Canvas
 
 from .layout import PAGE_H, PAGE_W, BlankPage, IntroPage, Page, PuzzlePage, TitlePage, content_box
-from .symbols import EMBLEM, MAIN, MAIN_SIZE, OTHER_SIZE, OTHERS, SIZES, SYMBOLS
+from .symbols import EMBLEM, MAIN, OTHERS, SIZES, SYMBOLS
 
 LINE_GREY, SYMBOL_GREY, MAIN_GREY = 0.77, 0.62, 0.52  # 0 = black, 1 = white
 EDGE = 7 * mm  # symbols stay this far from the edge, which printers can't reach
@@ -41,8 +41,8 @@ def _path(c: Canvas, d: str):
 
 
 @cache
-def _middle(name: str) -> Point:
-    """Middle of what is drawn of a symbol, which may be off the middle of its square."""
+def _extent(name: str) -> tuple[float, float, float, float]:
+    """(x0, y0, x1, y1) of what is drawn of a symbol, which may be off the middle of its square."""
     xs, ys = [], []
     for d, kind in SYMBOLS[name]:
         for path in [part for part, _ in d] if kind == "band" else [d]:
@@ -57,7 +57,7 @@ def _middle(name: str) -> Point:
                 else:
                     xs.append(n[0])
                     ys.append(n[1])
-    return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    return min(xs), min(ys), max(xs), max(ys)
 
 
 @dataclass
@@ -72,8 +72,8 @@ class Symbol:
         c.saveState()
         c.translate(self.x, self.y)
         c.scale(self.size / 100, -self.size / 100)
-        x, y = _middle(self.name)
-        c.translate(-x, -y)
+        x0, y0, x1, y1 = _extent(self.name)
+        c.translate(-(x0 + x1) / 2, -(y0 + y1) / 2)
         c.setLineJoin(1)
         c.setLineCap(1)
         w = 0.9 * 100 / self.size
@@ -307,8 +307,8 @@ def decorate(pages: list[Page], seed: int | str) -> None:
         elif isinstance(page, (IntroPage, BlankPage)):
             page.decoration = [_flow(rng, rng.choice((_silk, _braid)), low)]
         elif isinstance(page, PuzzlePage):
-            names = [(main.deal(), MAIN_SIZE, MAIN_GREY), (other.deal(), OTHER_SIZE, SYMBOL_GREY)]
+            names = [(main.deal(), MAIN_GREY), (other.deal(), SYMBOL_GREY)]
             rng.shuffle(names)
-            symbols = [Symbol(name, *spot, SIZES.get(name, size) * mm, grey)
-                       for (name, size, grey), spot in zip(names, _spots(page, number))]
+            symbols = [Symbol(name, *spot, SIZES[name] * mm, grey)
+                       for (name, grey), spot in zip(names, _spots(page, number))]
             page.decoration = [_flow(rng, styles.deal(), routes.deal(), turn=rng.random() < 0.5), *symbols]
