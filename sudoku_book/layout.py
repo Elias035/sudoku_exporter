@@ -246,11 +246,37 @@ class IntroPage(Page):
             y -= 8 * mm
 
 
+class Activity:
+    """Something to do other than a sudoku, drawn in whatever box it is given."""
+
+    fits_half = False  # also works in the space of a single sudoku
+    used_line = ""  # its line in the used register: an id, then a readable name; blank = not tracked
+
+    def draw(self, c: Canvas, x: float, y: float, w: float, h: float) -> None:  # pragma: no cover - interface
+        raise NotImplementedError
+
+
+class ActivityPage(Page):
+    """One activity filling the page."""
+
+    def __init__(self, activity: Activity):
+        self.activity = activity
+
+    def draw(self, c, number):
+        x0, y0, x1, y1 = _content_box(number)
+        self.activity.draw(c, x0, y0, x1 - x0, y1 - y0)
+
+
 class PuzzlePage(Page):
-    """Two puzzles stacked vertically."""
+    """Two puzzles stacked vertically, or one with room for an activity below it."""
 
     def __init__(self, section: str, puzzles: list[BookPuzzle], options: Options):
         self.section, self.puzzles, self.options = section, puzzles, options
+        self.filler: Activity | None = None
+
+    @property
+    def half_empty(self) -> bool:
+        return len(self.puzzles) == 1 and self.filler is None
 
     def label(self, p: BookPuzzle) -> tuple[str, str]:
         right = [p.section] if p.section else []
@@ -276,6 +302,8 @@ class PuzzlePage(Page):
             c.setFillColorRGB(*GREY)
             c.drawRightString(x + size, y + size + 1.6 * mm, right)
             draw_grid(c, x, y, size, p.givens)
+        if self.filler:
+            self.filler.draw(c, x0, slots[1][1], x1 - x0, size)
 
 
 class SolutionsPage(Page):

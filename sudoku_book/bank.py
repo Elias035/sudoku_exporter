@@ -107,7 +107,7 @@ def candidates(data_dir: Path, low: float, high: float, seed: str) -> Iterator[R
                 iters.remove(it)
 
 
-# ---- used-puzzle register ------------------------------------------------
+# ---- register of used puzzles and activities ------------------------------
 
 def load_used(path: Path) -> set[str]:
     if not path.exists():
@@ -120,11 +120,11 @@ def load_used(path: Path) -> set[str]:
     return used
 
 
-def append_used(path: Path, hashes: list[str], note: str) -> None:
+def append_used(path: Path, lines: list[str], note: str) -> None:
     new = not path.exists()
     with open(path, "a", encoding="utf-8", newline="\n") as f:
         if new:
-            f.write("# Puzzle hashes already printed; `build` skips these when exclude_used = true.\n")
+            f.write("# Puzzles and images already printed; `build` skips these when exclude_used = true.\n")
         f.write(f"# {note}\n")
-        for h in hashes:
-            f.write(h + "\n")
+        for line in lines:
+            f.write(line + "\n")

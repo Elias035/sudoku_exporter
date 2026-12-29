@@ -9,8 +9,9 @@ Makes print-ready sudoku booklets from the
 - A4 sheets folded in half into an A5 booklet, 2 puzzles per page, sections grouped by level.
 - Cover page, optional rules and contents page on its back, numbered puzzles with labels, optional solutions,
   page numbers, and a blank back cover.
+- Optional colouring images, mixed in at random places among the puzzles.
 - Pages are arranged in saddle-stitch order: print, fold, staple.
-- `used.txt` records printed puzzles, so later volumes never repeat them. It is git-ignored: each user keeps their own.
+- `used.txt` records printed puzzles and colouring images, so later volumes never repeat them. It is git-ignored: each user keeps their own.
 
 ## Setup
 
@@ -29,7 +30,7 @@ python -m sudoku_book stats                     # rating distribution of each ba
 python -m sudoku_book stats hard --sample 500   # also the hardest technique for a sample
 python -m sudoku_book grade 8000700010700...    # grade one puzzle (81 digits, 0 = empty)
 python -m sudoku_book build book.toml           # writes the PDFs to out/
-python -m sudoku_book build book.toml --mark-used   # also add the puzzles to used.txt
+python -m sudoku_book build book.toml --mark-used   # also add the puzzles and images to used.txt
 python -m sudoku_book build book.toml --used D:\sudoku\used.txt --mark-used   # list kept outside the repo
 ```
 
@@ -41,12 +42,12 @@ python -m sudoku_book build book.toml --used D:\sudoku\used.txt --mark-used   # 
   "PREVIEW: NOT FOR PRINTING" box, because it won't come out as an A5 booklet
 
 The same config and seed always give the same book, as long as `used.txt` hasn't changed. After you
-print a book, run it once with `--mark-used` so the next volume picks new puzzles. Change `seed` for a
+print a book, run it once with `--mark-used` so the next volume picks new puzzles and images. Change `seed` for a
 different selection. A book built without `--mark-used` has a red "DRAFT: puzzles not marked as used"
 box on its title page, so a draft print is easy to tell apart from the real copy.
 
 If there is blank space left, `build` hints how to fill it without using more paper: add 1 to the `count`
-of each section where it is odd, then add the given number of puzzles to any section, in steps of 2.
+of each section that ends with a half-empty page, then add the given number of puzzles to any section, in steps of 2.
 
 Rebuilding a volume after marking it picks different puzzles, because it now skips its own. To get it
 back exactly, rebuild with the register as it was before that volume was marked: for the first volume,
@@ -66,7 +67,7 @@ git-ignored, so keep a copy of the config for each volume you print if you want 
 | `title`, `subtitle` | text on the title page |
 | `output` | name used in the file names: `print_<output>.pdf`, `preview_<output>.pdf` |
 | `seed` | selection seed |
-| `exclude_used` | skip puzzles listed in `used.txt` |
+| `exclude_used` | skip puzzles and images listed in `used.txt` |
 | `intro_page` | rules and contents on page 2; if `false`, puzzles start on page 2 |
 | `solutions` | solution grids at the back, each puzzle page scaled down to a quarter page (default `false`) |
 | `show_rating`, `show_technique` | what is printed next to each puzzle |
@@ -74,9 +75,36 @@ git-ignored, so keep a copy of the config for each volume you print if you want 
 | `[[section]]` `rating = [min, max]`, `count` | one difficulty level, SE range inclusive |
 | `name` | optional section name, printed on its pages |
 | `max_technique` / `min_technique` | optional filter by the grader's hardest technique |
+| `[[colouring_images]]` `detail`, `count` | optional: this many images of one detail level (see below) |
 
 SE ratings in the bank: easy = 1.2, medium = 1.5–2.3, hard = 2.5–4.8, diabolical = 5.0–9.3.
 Above about 6.6, puzzles need chains and forcing techniques.
+
+## Colouring images
+
+Put black-and-white PNG or JPG line art in these folders. They are git-ignored, so a fresh clone has none.
+
+| folder | suits |
+|---|---|
+| `colouring/simple/` | young children: bold outlines, large areas |
+| `colouring/medium/` | older children and relaxed adults: many small but colourable areas |
+| `colouring/detailed/` | adults: fine line art |
+
+Then ask for them in the config, with one entry per detail level:
+
+```toml
+[[colouring_images]]
+detail = "medium"
+count = 4
+```
+
+- `build` picks the images and their places at random. The same `seed` always gives the same ones.
+- When a section has an odd `count`, an image wider than it is tall fills the empty half page. `detailed`
+  images, tall images and any left over get a page of their own.
+- `--mark-used` records the images in `used.txt`, so later volumes skip them. An image is recognised by its
+  contents, so renaming or moving the file makes no difference.
+- When too few unused images are left, `build` stops and says so. Add images, lower the `count`, or delete
+  `image:` lines from `used.txt` to allow those images again.
 
 ## Printing
 
@@ -93,6 +121,9 @@ Up to about 12 sheets (48 pages) fold and staple neatly; `build` warns above tha
 pytest
 ```
 
+To add another kind of activity (mazes, word searches, ...), write a module like `colouring.py` and add its
+config key to `LOADERS` in `activities.py`. Placing it in the book then works the same way.
+
 Code lives in `sudoku_book/`:
 
 | file | contents |
@@ -100,6 +131,8 @@ Code lives in `sudoku_book/`:
 | `bank.py` | bank access |
 | `solver.py` | backtracking solver |
 | `grader.py` | technique grader |
+| `activities.py` | list of activities other than sudokus |
+| `colouring.py` | colouring images |
 | `layout.py` | page drawing |
 | `imposition.py` | booklet page order |
 | `book.py` | config and selection |

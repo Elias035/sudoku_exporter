@@ -7,7 +7,7 @@ title = "Sudoku"
 subtitle = "Volume 1"
 output = "sudoku_vol1"      # file names in out/
 seed = 1                    # change for a different selection
-exclude_used = true         # skip puzzles listed in used.txt
+exclude_used = true         # skip puzzles and images listed in used.txt
 intro_page = true           # rules + contents on page 2 (else puzzles start there)
 solutions = false           # solution grids at the back
 show_rating = true          # "SE 2.1" next to each puzzle
@@ -43,3 +43,10 @@ count = 14
 name = "Diabolical"
 rating = [5.0, 6.6]     # 7+ needs chains and forcing nets
 count = 10
+
+# Colouring images, mixed in among the puzzles. Put PNG or JPG files in colouring/simple,
+# colouring/medium or colouring/detailed first (see README), then remove the # signs below.
+# An image wider than it is tall can fill the half page left by an odd count.
+# [[colouring_images]]
+# detail = "medium"
+# count = 4

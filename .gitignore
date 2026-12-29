@@ -1,6 +1,9 @@
 # Downloaded puzzle bank (re-fetch with: python -m sudoku_book download)
 data/
 
+# Colouring images (see README)
+colouring/
+
 # Generated books
 out/
 

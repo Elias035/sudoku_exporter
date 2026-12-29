@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import random
 import tomllib
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from math import ceil
 from pathlib import Path
 
 from . import bank
+from .activities import LOADERS
 from .grader import LABEL, grade, technique_level
 from .imposition import padded_count
 from .layout import (
+    Activity,
+    ActivityPage,
     BlankPage,
     BookPuzzle,
     IntroPage,
@@ -46,6 +51,7 @@ class Config:
     solutions: bool
     options: Options
     sections: list[Section]
+    activities: dict[str, list[dict]] = field(default_factory=dict)  # config key -> its entries
 
 
 def load_config(path: Path) -> Config:
@@ -79,6 +85,7 @@ def load_config(path: Path) -> Config:
             stagger=raw.get("stagger", False),
         ),
         sections=sections,
+        activities={key: raw[key] for key in LOADERS if key in raw},
     )
 
 
@@ -124,8 +131,26 @@ def select_section(cfg: Config, sec: Section, data_dir: Path, skip: set[str],
     return picked
 
 
-def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]],
-                marked: bool = False) -> tuple[list[Page], list[BookPuzzle]]:
+def place_activities(puzzle_pages: list[PuzzlePage], activities: list[Activity],
+                     seed: int | str) -> list[Page]:
+    """Fill half-empty puzzle pages with activities, and spread the rest as pages of their own."""
+    rest = list(activities)
+    for page in puzzle_pages:
+        if page.half_empty:
+            page.filler = next((a for a in rest if a.fits_half), None)
+            if page.filler:
+                rest.remove(page.filler)
+    # each goes after a random puzzle page; none gets a second one until all have one
+    rng = random.Random(f"{seed}:places")
+    after: list[list[Page]] = [[] for _ in puzzle_pages]
+    while rest:
+        for k in rng.sample(range(len(after)), min(len(rest), len(after))):
+            after[k].append(ActivityPage(rest.pop(0)))
+    return [p for page, extra in zip(puzzle_pages, after) for p in (page, *extra)]
+
+
+def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]], marked: bool = False,
+                activities: Sequence[Activity] = ()) -> tuple[list[Page], list[BookPuzzle]]:
     puzzles_by_section: list[tuple[Section, list[BookPuzzle]]] = []
     number = 0
     for sec, picks in chosen:
@@ -139,23 +164,25 @@ def build_pages(cfg: Config, chosen: list[tuple[Section, list[Picked]]],
 
     # page 1 = title; page 2 = contents if intro_page, else the first puzzles
     first_page = 3 if cfg.intro_page else 2
-    body: list[Page] = []
+    section_pages = [[PuzzlePage(sec.name.strip(), items[k:k + 2], cfg.options)
+                      for k in range(0, len(items), 2)] for sec, items in puzzles_by_section]
+    puzzle_pages = [p for group in section_pages for p in group]
+    body = place_activities(puzzle_pages, activities, cfg.seed)
     contents: list[tuple[str, str, int]] = []
-    for sec, items in puzzles_by_section:
-        start = first_page + len(body)
+    for (sec, items), group in zip(puzzles_by_section, section_pages):
+        start = first_page + body.index(group[0])
         name = sec.name.strip()
         entry = [name] if name else []
         entry.append(f"Puzzles {items[0].number}-{items[-1].number}")
         if cfg.options.show_rating:
             entry.append(f"SE {items[0].rating:.1f}-{items[-1].rating:.1f}")
         contents.append((entry[0], " · ".join(entry[1:]), start))
-        for k in range(0, len(items), 2):
-            body.append(PuzzlePage(name, items[k:k + 2], cfg.options))
     if cfg.solutions:
         sol_start = first_page + len(body)
         contents.append(("Solutions", "", sol_start))
         per = SolutionsPage.PUZZLE_PAGES
-        body += [SolutionsPage(body[k:k + per], "Solutions") for k in range(0, len(body), per)]
+        body += [SolutionsPage(puzzle_pages[k:k + per], "Solutions")
+                 for k in range(0, len(puzzle_pages), per)]
 
     title = TitlePage(cfg.title, cfg.subtitle, [(s.name.strip(), s.count) for s, _ in chosen],
                       unmarked=not marked)
@@ -180,7 +207,7 @@ def spare_pages(pages: list[Page]) -> int:
 
 
 def puzzles_to_fill(cfg: Config, spare: int) -> int:
-    """Puzzles that fit in the spare pages once every odd section count is rounded up to even."""
+    """Puzzles that fit in the spare pages once every half-empty page is filled."""
     puzzle_pages = sum(ceil(s.count / 2) for s in cfg.sections)
     per = SolutionsPage.PUZZLE_PAGES
 

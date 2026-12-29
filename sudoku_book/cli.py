@@ -9,10 +9,11 @@ import sys
 from pathlib import Path
 
 from . import bank
+from .activities import load_activities
 from .book import (MAX_SHEETS, build_pages, load_config, puzzles_to_fill,
                    select_section, spare_pages)
 from .grader import LABEL, TECHNIQUES, grade
-from .layout import render_booklet, render_reading
+from .layout import PuzzlePage, render_booklet, render_reading
 from .solver import unique_solution
 
 ROOT = Path.cwd()
@@ -66,7 +67,8 @@ def cmd_build(args) -> int:
     used_path = args.used
     skip = bank.load_used(used_path) if cfg.exclude_used else set()
     if skip:
-        print(f"skipping {len(skip):,} puzzles already listed in {used_path.name}")
+        print(f"skipping {len(skip):,} puzzles and images already listed in {used_path.name}")
+    activities = load_activities(cfg.activities, cfg.seed, ROOT, skip)
 
     chosen = []
     for sec in cfg.sections:
@@ -74,19 +76,20 @@ def cmd_build(args) -> int:
         print(f"selecting {sec.count} {what} (SE {sec.low}-{sec.high}) ...", flush=True)
         chosen.append((sec, select_section(cfg, sec, args.data, skip)))
 
-    pages, puzzles = build_pages(cfg, chosen, marked=args.mark_used)
+    pages, puzzles = build_pages(cfg, chosen, marked=args.mark_used, activities=activities)
     args.out.mkdir(parents=True, exist_ok=True)
     render_booklet(pages, args.out / f"print_{cfg.output}.pdf", cfg.title, guides=not args.no_fold_marks)
     render_reading(pages, args.out / f"preview_{cfg.output}.pdf", cfg.title)
 
     sheets = len(pages) // 4
-    print(f"\n{len(puzzles)} puzzles, {len(pages)} A5 pages = {sheets} A4 sheets, printed double-sided")
-    odd = any(s.count % 2 for s in cfg.sections)  # an odd section's last page is half empty
+    extras = f" + {len(activities)} other activit{'y' if len(activities) == 1 else 'ies'}" if activities else ""
+    print(f"\n{len(puzzles)} puzzles{extras}, {len(pages)} A5 pages = {sheets} A4 sheets, printed double-sided")
+    odd = any(isinstance(p, PuzzlePage) and p.half_empty for p in pages)
     extra = puzzles_to_fill(cfg, spare_pages(pages))
     if odd or extra:
         print("  hint: blank space left")
     if odd:
-        print("    add 1 to each odd section")
+        print("    add 1 to each section that ends half empty")
     if extra:
         print(f"    {'and ' if odd else ''}add {extra} puzzles")
     if sheets > MAX_SHEETS:
@@ -94,9 +97,11 @@ def cmd_build(args) -> int:
               f"consider splitting into volumes of max {MAX_SHEETS} sheets")
 
     if args.mark_used:
+        tracked = [a.used_line for a in activities if a.used_line]
         note = f"{cfg.title} {cfg.subtitle} ({args.config.name}, {datetime.date.today()})".replace("  ", " ")
-        bank.append_used(used_path, [p.hash for p in puzzles], note)
-        print(f"\n{len(puzzles)} puzzles marked as used in {used_path.name}")
+        bank.append_used(used_path, [p.hash for p in puzzles] + tracked, note)
+        images = f" and {len(tracked)} images" if tracked else ""
+        print(f"\n{len(puzzles)} puzzles{images} marked as used in {used_path.name}")
     else:
         print("\npuzzles not marked as used (run again with --mark-used once you print it, "
               "so later books skip them)")
@@ -128,8 +133,8 @@ def main(argv: list[str] | None = None) -> int:
     b = sub.add_parser("build", help="build a booklet from a TOML config")
     b.add_argument("config", type=Path)
     b.add_argument("--out", type=Path, default=ROOT / "out", help="output folder (default: ./out)")
-    b.add_argument("--used", type=Path, default=ROOT / "used.txt", help="register of printed puzzles")
-    b.add_argument("--mark-used", action="store_true", help="add this book's puzzles to the used register")
+    b.add_argument("--used", type=Path, default=ROOT / "used.txt", help="register of printed puzzles and images")
+    b.add_argument("--mark-used", action="store_true", help="add this book's puzzles and images to the used register")
     b.add_argument("--no-fold-marks", action="store_true", help="omit the small fold marks")
     b.set_defaults(func=cmd_build)
 

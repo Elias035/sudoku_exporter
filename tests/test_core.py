@@ -1,12 +1,16 @@
-import pytest
+import random
 
-from sudoku_book import cli
+import pytest
+from PIL import Image, ImageDraw
+
+from sudoku_book import cli, colouring
+from sudoku_book.activities import load_activities
 from sudoku_book.bank import Record
 from sudoku_book.book import (Config, Picked, Section, build_pages, load_config,
                               puzzles_to_fill, spare_pages)
 from sudoku_book.grader import grade, technique_level
 from sudoku_book.imposition import booklet_sides, padded_count
-from sudoku_book.layout import (BlankPage, IntroPage, Options, PuzzlePage,
+from sudoku_book.layout import (Activity, ActivityPage, BlankPage, IntroPage, Options, PuzzlePage,
                                 SolutionsPage, TitlePage)
 from sudoku_book.solver import solve, to_string, unique_solution
 
@@ -112,11 +116,12 @@ def test_technique_aliases():
 
 # ---- page order --------------------------------------------------------------
 
-def _book(counts, intro_page=True, solutions=False, marked=False):
+def _book(counts, intro_page=True, solutions=False, marked=False, activities=(), seed=1):
     sections = [Section("Easy", 1.2, 1.2, n) for n in counts]
-    cfg = Config("Sudoku", "", "t", 1, False, intro_page, solutions, Options(), sections)
+    cfg = Config("Sudoku", "", "t", seed, False, intro_page, solutions, Options(), sections)
     pick = Picked(Record("h", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
-    pages, _ = build_pages(cfg, [(s, [pick] * s.count) for s in sections], marked=marked)
+    pages, _ = build_pages(cfg, [(s, [pick] * s.count) for s in sections], marked=marked,
+                           activities=activities)
     return cfg, pages
 
 
@@ -186,13 +191,13 @@ def test_section_name_is_optional(line, tmp_path):
 
 # ---- build output --------------------------------------------------------------
 
-def _build(counts, tmp_path, monkeypatch, capsys, *flags):
+def _build(counts, tmp_path, monkeypatch, capsys, *flags, extra=""):
     """Run `build` on fake puzzles; return what it prints after the progress lines."""
     pick = Picked(Record("h", EASY, 1.2, "easy"), EASY_SOLUTION, 0, 0.0, "x")
     monkeypatch.setattr(cli, "select_section", lambda cfg, sec, data, skip: [pick] * sec.count)
     config = tmp_path / "book.toml"
     config.write_text('output = "vol1"\nintro_page = false\n' + "".join(
-        f'[[section]]\nname = "Easy"\nrating = [1.2, 1.2]\ncount = {n}\n' for n in counts))
+        f'[[section]]\nname = "Easy"\nrating = [1.2, 1.2]\ncount = {n}\n' for n in counts) + extra)
     assert cli.main(["build", str(config), "--out", str(tmp_path / "out"),
                      "--used", str(tmp_path / "used.txt"), *flags]) == 0
     return capsys.readouterr().out.split("\n\n", 1)[1]
@@ -205,10 +210,10 @@ def _build(counts, tmp_path, monkeypatch, capsys, *flags):
           "    add 4 puzzles\n"),
     ([11], "11 puzzles, 8 A5 pages = 2 A4 sheets, printed double-sided\n"
            "  hint: blank space left\n"
-           "    add 1 to each odd section\n"),
+           "    add 1 to each section that ends half empty\n"),
     ([45, 60], "105 puzzles, 56 A5 pages = 14 A4 sheets, printed double-sided\n"
                "  hint: blank space left\n"
-               "    add 1 to each odd section\n"
+               "    add 1 to each section that ends half empty\n"
                "    and add 2 puzzles\n"
                "  warning: 14 sheets may be too thick to fold and staple neatly; "
                "consider splitting into volumes of max 12 sheets\n"),
@@ -234,3 +239,164 @@ def test_build_output_mark_used(tmp_path, monkeypatch, capsys):
     out = _build([12], tmp_path, monkeypatch, capsys, "--mark-used")
     assert "\n\n12 puzzles marked as used in used.txt\n\nprint double-sided" in out
     assert (tmp_path / "used.txt").exists()
+
+
+# ---- activities ----------------------------------------------------------------
+
+class _Fake(Activity):
+    def __init__(self, fits_half=False):
+        self.fits_half = fits_half
+
+
+def _placed(pages):
+    """All activities in the book, in page order."""
+    found = [getattr(p, "filler", None) or getattr(p, "activity", None) for p in pages]
+    return [a for a in found if a]
+
+
+@pytest.mark.parametrize("counts", [[12], [5, 7], [3, 4, 9]])
+@pytest.mark.parametrize("number", [1, 3, 6, 20])
+@pytest.mark.parametrize("fits_half", [True, False])
+def test_every_activity_is_placed_once(counts, number, fits_half):
+    activities = [_Fake(fits_half) for _ in range(number)]
+    _, pages = _book(counts, solutions=True, activities=activities)
+    assert len(pages) % 4 == 0
+    assert sorted(map(id, _placed(pages))) == sorted(map(id, activities))
+
+
+def test_only_fitting_activities_fill_half_pages():
+    big, small = _Fake(), _Fake(fits_half=True)
+    _, pages = _book([3, 5], activities=[big, small])
+    first, second = [p for p in pages if isinstance(p, PuzzlePage) and len(p.puzzles) == 1]
+    assert first.filler is small and not first.half_empty
+    assert second.filler is None and second.half_empty
+    assert [p.activity for p in pages if isinstance(p, ActivityPage)] == [big]
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_activity_pages_are_not_adjacent(seed):
+    _, pages = _book([12], intro_page=False, activities=[_Fake() for _ in range(6)], seed=seed)
+    kinds = [isinstance(p, ActivityPage) for p in pages]
+    assert sum(kinds) == 6
+    assert not any(a and b for a, b in zip(kinds, kinds[1:]))
+
+
+def test_activity_places_depend_only_on_seed():
+    def places(seed):
+        _, pages = _book([40], activities=[_Fake() for _ in range(4)], seed=seed)
+        return [n for n, p in enumerate(pages) if isinstance(p, ActivityPage)]
+
+    assert places(1) == places(1)
+    assert len({tuple(places(seed)) for seed in range(10)}) > 1
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_contents_and_solutions_with_activities(seed):
+    _, pages = _book([5, 8, 6], solutions=True, seed=seed,
+                     activities=[_Fake(fits_half=k % 2 == 0) for k in range(6)])
+    puzzle_pages = [p for p in pages if isinstance(p, PuzzlePage)]
+    solutions = [p for p in pages if isinstance(p, SolutionsPage)]
+    assert [q for p in solutions for q in p.puzzle_pages] == puzzle_pages
+    starts = [start for _, _, start in pages[1].contents]
+    assert [pages[n - 1].puzzles[0].number for n in starts[:3]] == [1, 6, 14]
+    assert pages[starts[3] - 1] is solutions[0]
+
+
+def _image(path, size=(300, 200), box=(50, 50, 249, 149)):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img = Image.new("RGBA", size, (0, 0, 0, 0))  # transparent, with one black outline
+    ImageDraw.Draw(img).rectangle(box, outline="black", width=3)
+    img.save(path)
+
+
+def test_colouring_image_is_trimmed_on_white(tmp_path):
+    _image(tmp_path / "a.png")
+    img = colouring.ColouringImage(tmp_path / "a.png", "simple").image
+    assert (img.mode, img.size) == ("L", (200, 100))
+    assert (img.getpixel((0, 0)), img.getpixel((100, 50))) == (0, 255)
+
+
+@pytest.mark.parametrize("detail,box,fits", [
+    ("simple", (0, 0, 250, 100), True),
+    ("medium", (0, 0, 250, 100), True),
+    ("detailed", (0, 0, 250, 100), False),
+    ("medium", (0, 0, 100, 190), False),
+])
+def test_which_images_fit_half_a_page(detail, box, fits, tmp_path):
+    _image(tmp_path / "a.png", box=box)
+    assert colouring.ColouringImage(tmp_path / "a.png", detail).fits_half == fits
+
+
+def test_colouring_images_are_picked_by_seed_without_repeats(tmp_path):
+    for k in range(6):
+        _image(tmp_path / "colouring" / "simple" / f"{k}.png")
+    entries = {"colouring_images": [{"detail": "simple", "count": 2}, {"detail": "simple", "count": 2}]}
+
+    def names(seed):
+        return [a.path.name for a in load_activities(entries, seed, tmp_path, set())]
+
+    assert len(set(names(1))) == 4
+    assert names(1) == names(1)
+    assert len({tuple(names(seed)) for seed in range(10)}) > 1
+
+
+@pytest.mark.parametrize("entry,message", [
+    ({"detail": "tiny", "count": 1}, "choose from simple, medium, detailed"),
+    ({"count": 1}, "choose from simple, medium, detailed"),
+    ({"detail": "simple", "count": 3}, "3 simple images wanted, but .* has 1"),
+    ({"detail": "medium", "count": 1}, "1 medium images wanted, but .* has 0"),
+])
+def test_colouring_errors(entry, message, tmp_path):
+    _image(tmp_path / "colouring" / "simple" / "a.png")
+    with pytest.raises(ValueError, match=message):
+        colouring.load([entry], random.Random(1), tmp_path, set())
+
+
+def test_unreadable_image_is_reported(tmp_path):
+    (tmp_path / "a.png").write_text("not an image")
+    with pytest.raises(ValueError, match="cannot read this image"):
+        colouring.ColouringImage(tmp_path / "a.png", "simple")
+
+
+def test_build_with_colouring_images(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    for k in range(3):
+        _image(tmp_path / "colouring" / "simple" / f"{k}.png")
+    # 11 puzzles: one image fills the odd half page, two get their own; no hint about it
+    out = _build([11], tmp_path, monkeypatch, capsys,
+                 extra='[[colouring_images]]\ndetail = "simple"\ncount = 3\n')
+    assert out.startswith("11 puzzles + 3 other activities, 12 A5 pages = 3 A4 sheets, printed double-sided\n"
+                          "  hint: blank space left\n    add 4 puzzles\n\n")
+
+
+def test_used_images_are_skipped(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    folder = tmp_path / "colouring" / "simple"
+    for k in range(4):  # different contents, and names with spaces
+        _image(folder / f"my image {k}.png", box=(0, 0, 200 + k, 100))
+    extra = '[[colouring_images]]\ndetail = "simple"\ncount = 2\n'
+    used = tmp_path / "used.txt"
+
+    def images():
+        return [line for line in used.read_text().splitlines() if line.startswith("image:")]
+
+    _build([2], tmp_path, monkeypatch, capsys, extra=extra)
+    assert not used.exists()  # a draft records nothing
+    out = _build([2], tmp_path, monkeypatch, capsys, "--mark-used", extra=extra)
+    assert "2 puzzles and 2 images marked as used in used.txt" in out
+    first = images()
+    assert len(first) == 2 and all("simple/my image " in line for line in first)
+
+    # renaming does not make an image new again
+    for p in list(folder.iterdir()):
+        p.rename(p.with_name("renamed " + p.name))
+    _build([2], tmp_path, monkeypatch, capsys, "--mark-used", extra=extra)
+    assert len({line.split()[0] for line in images()}) == 4
+
+    # all four used: stop, unless used ones are allowed
+    config = tmp_path / "book.toml"
+    args = ["build", str(config), "--out", str(tmp_path / "out"), "--used", str(used)]
+    assert cli.main(args) == 1
+    assert "2 simple images wanted" in (err := capsys.readouterr().err) and "4 already used" in err
+    config.write_text("exclude_used = false\n" + config.read_text())
+    assert cli.main(args) == 0
