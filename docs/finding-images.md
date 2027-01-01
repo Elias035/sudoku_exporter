@@ -56,14 +56,20 @@ category.
 | [Line art of flowers](https://commons.wikimedia.org/wiki/Category:Line_art_of_flowers), [mammals](https://commons.wikimedia.org/wiki/Category:Line_art_of_mammals), [birds](https://commons.wikimedia.org/wiki/Category:Line_art_of_birds), [fish](https://commons.wikimedia.org/wiki/Category:Line_art_of_fish), [insects](https://commons.wikimedia.org/wiki/Category:Line_art_of_insects), [plants](https://commons.wikimedia.org/wiki/Category:Line_art_of_plants) | the same kind of drawings by subject, mixed with scans of old books |
 | [The Old Old Story](https://commons.wikimedia.org/wiki/Category:The_Old_Old_Story) | outline scenes from the Bible and daily life, 1866, about 740 px wide; for `story_engraved` |
 
+**Simple animals:** the US Geological Survey has about 20
+[colouring sheets](https://www.usgs.gov/centers/werc/outreach-coloring-sheets), each marked public domain on its page,
+also as [one PDF](https://www.doi.gov/sites/doi.gov/files/usgs-animals-coloring-book.508.pdf). They suit `simple` once the
+frame, logo and text are gone. Render a page with `pdftoppm -r 250 -png`. Eight are in the collection.
+
 For `church/`, search the PD-ScottForesman category for church words such as Pulpit, Vestment or Cathedral.
 Look closely at church ornament: both Font drawings there have a sun-like wheel. The 1860 Bible engravings by
 Schnorr von Carolsfeld are free too, but nearly all are too dark to colour.
 
 Good leftovers, already looked at but not used: Amaryllis 1, Azalea, Dandelion, Gladiolus, Hollyhock and Flying Fish
-(`medium`, `<name> (PSF).png`).
+(`medium`, `<name> (PSF).png`); also Goose, Skunk, Seal, Moose and Hedgehog, the last four rather dark.
 
 Good-looking but not free enough: the fox, chameleon, puppy and elephant colouring pages are CC BY-SA.
+The National Park Service's "Swimming On Your Back" sea otter sheets name an outside illustrator and no licence.
 
 ## Fetching
 
